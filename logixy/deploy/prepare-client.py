@@ -58,6 +58,9 @@ source = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-appea
 # The Classic destination uses host:port, not a ws:// server address. Enable
 # only the native voice channel and keep credentials out of the console.
 for old, new in [
+    ('"communication.toggleMicrophone"===e&&(null==(a=toggleMicrophoneMuted)||a())',
+     '"communication.toggleMicrophone"===e&&W.Q.isConnected&&(0,F.XT)()'),
+    ('viewerConsole:["Backquote"]', 'viewerConsole:[null]'),
     ('return getIsCustomChannelsEnabled()&&bot.once("login",function(){registerConnectMetadataChannel()',
      'return !getIsCustomChannelsEnabled()&&bot.once("login",registerVoiceChatChannel),getIsCustomChannelsEnabled()&&bot.once("login",function(){registerConnectMetadataChannel()'),
     ('console.log("got voice chat",e);', ''),

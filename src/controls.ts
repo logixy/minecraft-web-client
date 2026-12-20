@@ -83,7 +83,7 @@ export const contro = new ControMax({
       debugOverlayHelpMenu: [null],
       // client side
       zoom: ['KeyC'],
-      viewerConsole: ['Backquote'],
+      viewerConsole: [null],
       togglePerspective: ['F5', 'Up'],
       takeScreenshot: ['F2'],
       visualEffectsPanel: ['F7'],
@@ -609,7 +609,7 @@ const alwaysPressedHandledCommand = (command: Command) => {
     lockUrl()
   }
   if (command === 'communication.toggleMicrophone') {
-    toggleMicrophoneMuted?.()
+    if (voiceChatStatus.isConnected) toggleTalking()
   }
   if (command === 'communication.voiceMenu') {
     if (!voiceChatStatus.active) return
