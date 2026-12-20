@@ -8,6 +8,9 @@ def once(source, old, new):
 
 
 def main(source):
+    # Status 3 starts the death pose. The later entity_destroy removes it.
+    source = once(source, 't.add(e.id),null==(n=b.worldView)||n.emit("entity",{id:e.id,delete:!0})',
+                  't.add(e.id),null==(n=b.worldView)||n.emit("entity",{id:e.id,delete:!0,logixyDeath:true})')
     # The generated 3D inventory thumbnail is just the head half. The pinned
     # item atlas includes a complete inventory sprite for every dye.
     source = once(source, 'function resolveItemTextures(e){var t,n;', '''function resolveItemTextures(e){var t,n;
@@ -74,7 +77,108 @@ def main(source):
         bot.on("playerJoined",updateSkin)''')
 
 
+MOB_EFFECTS = '''
+function logixyBurning(root,entity){
+    const flags=entity.metadata?.[0];
+    if(typeof flags!=="number")return;
+    root.userData.logixyBurning=!!(flags&1);
+    const fire=root.userData.logixyFire;
+    if(fire&&!(flags&1)){
+        root.remove(fire);
+        fire.children[0].material.map.dispose();
+        fire.children[0].material.dispose();
+        delete root.userData.logixyFire;
+    }
+}
+function logixyDeath(root){
+    if(root.originalEntity?.type==="player")return false;
+    const mesh=root.children.find(c=>c.name==="mesh");
+    if(!mesh)return false;
+    root.userData.logixyDeath??={start:performance.now(),mesh,z:mesh.rotation.z,
+        x:mesh.position.x,y:mesh.position.y};
+    return true;
+}
+function logixyEffects(root,world){
+    const data=root.userData,death=data.logixyDeath;
+    if(!death&&!data.logixyBurning)return;
+    const entity=root.originalEntity,w=Math.max(.35,entity.width||.6),h=Math.max(.4,entity.height||1);
+    const now=performance.now();
+    if(death){
+        const age=now-death.start,angle=Math.sqrt(Math.min(1,age/400))*Math.PI/2;
+        death.mesh.rotation.z=death.z+angle;
+        death.mesh.position.x=death.x+Math.sin(angle)*h*.5;
+        death.mesh.position.y=death.y+Math.sin(angle)*w*.45;
+        if(age>680){
+            if(!death.cloud){
+                const cloud=death.cloud=new FX.Group(),mat=new FX.SpriteMaterial({
+                    color:0xeeeeee,transparent:true,depthWrite:false});
+                for(let i=0;i<16;i++)cloud.add(new FX.Sprite(mat));
+                root.add(cloud);
+            }
+            const t=Math.min(1,(age-680)/300);
+            death.cloud.children[0].material.opacity=.85*(1-t*t);
+            death.cloud.children.forEach((p,i)=>{
+                const a=i*2.4,r=(.2+t*.6)*Math.max(w,h*.55);
+                p.position.set(Math.sin(a)*r,w*.3+t*.55+(i%5)*.11,Math.cos(a)*r);
+                p.scale.setScalar((.08+(i%4)*.045)*(1+t*.4));
+            });
+        }
+    }
+    if(!data.logixyBurning)return;
+    let fire=data.logixyFire;
+    if(!fire){
+        const res=world.resourcesManager?.currentResources,assets=res?.blockAnimationAssets;
+        const anim=assets?.animations?.latest?.fire_0,atlas=res?.blocksAtlasJson;
+        const tile=atlas?.textures?.fire_0,animated=anim?.frames?.length&&assets.framesImage;
+        const img=animated||res?.blocksAtlasImage;
+        if(!img||(!animated&&!tile))return;
+        const size=animated?anim.frameWidth:atlas.tileSize;
+        const count=animated?anim.frameCount:1;
+        const canvas=typeof OffscreenCanvas!=="undefined"?new OffscreenCanvas(size,size*count):document.createElement("canvas");
+        canvas.width=size;canvas.height=size*count;
+        const ctx=canvas.getContext("2d");
+        if(!ctx)return;
+        ctx.drawImage(img,animated?anim.x:tile.u*img.width,animated?anim.y:tile.v*img.height,
+            size,size*count,0,0,size,size*count);
+        const map=new FX.CanvasTexture(canvas);
+        map.colorSpace="srgb";map.magFilter=map.minFilter=1003;map.generateMipmaps=false;
+        map.repeat.y=1/count;
+        const mat=new FX.SpriteMaterial({map,alphaTest:.1,transparent:true,depthWrite:false});
+        fire=data.logixyFire=new FX.Group();
+        fire.name="logixy_fire";
+        fire.userData.frames=animated?anim.frames:null;
+        const width=Math.max(w*1.35,h*.52);
+        for(let i=0;i<Math.min(8,Math.ceil(h/width*1.65));i++){
+            const layer=new FX.Sprite(mat),scale=width*Math.pow(.91,i);
+            layer.scale.set(scale,scale,1);
+            layer.position.y=scale*.5+i*width*.43;
+            fire.add(layer);
+        }
+        root.add(fire);
+    }
+    const frames=fire.userData.frames,map=fire.children[0].material.map;
+    if(frames)map.offset.y=1-(frames[Math.floor(now/50)%frames.length].index+1)*map.repeat.y;
+    const yaw=world.cameraShake.getBaseRotation().yaw;
+    fire.rotation.y=yaw-root.rotation.y;
+    for(let i=0;i<fire.children.length;i++)fire.children[i].position.z=w*.57-i*.04;
+}
+'''
+
+
 def render(source, worker):
+    source = once(source, 'function metadataAsArray(m){',
+                  'const FX=C(92191);'+MOB_EFFECTS+'function metadataAsArray(m){')
+    worker = once(worker, 'function sMe(r){',
+                  'const logixyFX={Group:gt,Sprite:mi,SpriteMaterial:ts,CanvasTexture:zn};'
+                  +MOB_EFFECTS.replace('FX.', 'logixyFX.')+'function sMe(r){')
+    source = once(source, 'if(m.delete){if(!O)return;', 'if(m.delete){if(!O||m.logixyDeath&&logixyDeath(O))return;')
+    worker = once(worker, 'if(e.delete){if(!i)return;', 'if(e.delete){if(!i||e.logixyDeath&&logixyDeath(i))return;')
+    source = once(source, 'this.updateEntityEquipment(O,m);', 'logixyBurning(O,m);this.updateEntityEquipment(O,m);')
+    worker = once(worker, 'this.updateEntityEquipment(i,e);', 'logixyBurning(i,e);this.updateEntityEquipment(i,e);')
+    source = once(source, 'ei.visible&&!er&&this.syncArmorPositions(ei)',
+                  'ei.visible&&!er&&(this.syncArmorPositions(ei),logixyEffects(ei,this.worldRenderer))')
+    worker = once(worker, 's.visible&&!o&&this.syncArmorPositions(s)',
+                  's.visible&&!o&&(this.syncArmorPositions(s),logixyEffects(s,this.worldRenderer))')
     bed = '''function logixyBedModel(data,resources){
         if(!data?.modelName?.endsWith("_bed_head")||!data.resolvedModel?.elements)return data;
         const models=resources?.blockstatesModels?.models?.latest;
