@@ -15,7 +15,7 @@
     var FIELDS='.username-YkIfut input, .formPanel-LpnIjp input[name="username"]';
 
     function identityName(value) {
-        return value && typeof value.name==='string' && /^[A-Za-z0-9_]{1,16}$/.test(value.name)
+        return value && typeof value.name==='string' && /^[A-Za-z0-9_А-Яа-яЁё]{1,16}$/.test(value.name)
             ? value.name : null;
     }
     function takenOver(href) {

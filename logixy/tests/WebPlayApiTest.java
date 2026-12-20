@@ -15,7 +15,7 @@ import java.util.UUID;
 /** Isolated functional tests. No production database, accounts, or cryptographic credentials. */
 public class WebPlayApiTest {
     static final UUID ID = UUID.fromString("11111111-2222-4333-8444-555555555555");
-    static final String NAME = "WebPlayTest";
+    static final String NAME = "Ярик_Ёж";
     static final String KEY = "a".repeat(64);
     static class TestProvider extends WebPlayMySQL {
         @Override public User getUserByUUID(UUID uuid) {

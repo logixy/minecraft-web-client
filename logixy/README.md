@@ -34,6 +34,14 @@ npm test --prefix gateway
 
 ## Gravit 5.5.5 и сайт
 
+Для русских ников (включая Ё/ё, до 16 символов) соберите адаптер
+`PAPER_HOME=/path/to/Classic sh paper/build.sh` с JDK 25 и установите
+`build/LogixyClassicNames.jar` в `Classic/plugins`. Сборка привязана к
+Paper 26.3 build 277. Оставьте `online-mode` и `perform-username-validation`
+включёнными. Исключение действует только для подключений с loopback,
+имя и UUID по-прежнему проверяет Gravit. При обновлении перезапустите
+LaunchServer, Classic и веб-шлюз.
+
 1. Проверьте UUID профиля из `checkServer` в `module/src/net/logixy/webplay/GrantStore.java`.
    Установите `build/LogixyWebPlay_module.jar` в `LaunchServer/modules`.
    Для существующего MySQL-провайдера замените только тип ядра `mysql`

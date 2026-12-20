@@ -30,7 +30,7 @@
     function takenOver(href) {
         return new URL(href).searchParams.get('logixy')==='taken-over';
     }
-    function canonical(name) { return typeof name==='string' && /^[A-Za-z0-9_]{1,16}$/.test(name); }
+    function canonical(name) { return typeof name==='string' && /^[A-Za-z0-9_А-Яа-яЁё]{1,16}$/.test(name); }
 
     function install(win,config) {
         if (instances.has(win)) return instances.get(win);

@@ -294,7 +294,7 @@ function createGateway(config) {
         if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return json(res, 403, {})
         const value = await body(req)
         if (url.pathname === '/internal/client-report') {
-          if (!UUID.test(value.uuid) || !/^[A-Za-z0-9_]{1,16}$/.test(value.name)) return json(res, 400, {})
+          if (!UUID.test(value.uuid) || typeof value.name !== 'string' || !/^[A-Za-z0-9_А-Яа-яЁё]{1,16}$/.test(value.name)) return json(res, 400, {})
           const now = Date.now()
           const previous = reportRate.get(value.uuid)
           if (previous && previous.since + 60_000 > now && previous.count >= 12) return json(res, 429, {})
@@ -314,7 +314,7 @@ function createGateway(config) {
           return json(res, 202, { accepted: true })
         }
         if (!TOKEN.test(value.accessToken) || !UUID.test(value.uuid)
-          || !/^[A-Za-z0-9_]{1,16}$/.test(value.name) || !net.isIP(value.ip)) return json(res, 400, {})
+          || typeof value.name !== 'string' || !/^[A-Za-z0-9_А-Яа-яЁё]{1,16}$/.test(value.name) || !net.isIP(value.ip)) return json(res, 400, {})
         if (pending.size + active.size >= 24) return json(res, 503, { error: 'Слишком много подключений' })
         const now = Date.now()
         const count = rate.get(value.ip)

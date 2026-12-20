@@ -57,6 +57,10 @@ test('prepare requires the service key and canonical identity format', async t =
   assert.equal((await gateway.prepare({}, 'Bearer bad')).status, 403)
   assert.equal((await gateway.prepare({ uuid: 'wrong' })).status, 400)
   assert.equal((await gateway.prepare({ name: '../../bad' })).status, 400)
+  for (const name of [null, ['Ярик'], 'Ярик ', 'я'.repeat(17), 'Ярик\u200b']) {
+    assert.equal((await gateway.prepare({ name })).status, 400)
+  }
+  assert.equal((await gateway.prepare({ name: 'Ярик_Ёж' })).status, 200)
   assert.equal((await gateway.prepare({ ip: 'not-an-ip' })).status, 400)
   assert.equal((await gateway.prepare()).status, 200)
 })

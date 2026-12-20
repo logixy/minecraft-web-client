@@ -87,7 +87,7 @@ public class WebPlayMySQL extends MySQLCoreProvider {
                 UUID uuid = UUID.fromString(request.get("uuid").getAsString());
                 User user = getUserByUUID(uuid);
                 if (user == null || user.isBanned() || !user.getUsername().equals(request.get("name").getAsString())
-                        || !user.getUsername().matches("[A-Za-z0-9_]{1,16}")) {
+                        || !user.getUsername().matches("[A-Za-z0-9_А-Яа-яЁё]{1,16}")) {
                     reply(exchange, 403, Map.of("error", "Profile mismatch")); return;
                 }
                 String token = webGrants.issue(new GrantStore.Identity(uuid, user.getUsername()));

@@ -6,7 +6,7 @@
     else { root.LogixyAccountUi=api;api.install(root); }
 })(typeof window==='object'?window:globalThis,function () {
     'use strict';
-    function valid(value) { return typeof value==='string' && /^[A-Za-z0-9_]{1,16}$/.test(value); }
+    function valid(value) { return typeof value==='string' && /^[A-Za-z0-9_А-Яа-яЁё]{1,16}$/.test(value); }
     function install(win) {
         var name=null,pending=null,disposed=false,redirected=false,nativePrompt=win.prompt;
         var style=win.document.createElement('style');
