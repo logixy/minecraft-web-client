@@ -70,16 +70,34 @@ for old, new in [
         "Voice: WebRTC connection failed":"Voice: signalling failed"),
         (0,j.c0)("Не удалось подключить голосовой чат","Нажмите V, чтобы повторить подключение.",!0)'''),
     ('children:"Voice chat failed to connect. Check the notification for details."',
-     '''children:(0,a.jsx)("button",{type:"button",style:{font:"inherit",cursor:"pointer",
+     # Firefox may only gather candidates for the VPN interface until capture
+     # is allowed. Never publish this temporary stream, even on a retry.
+     '''children:(/Firefox\\//.test(navigator.userAgent)?[false,true]:[false]).map(withMic=>
+       (0,a.jsx)("button",{type:"button",style:{font:"inherit",cursor:"pointer",
         padding:"6px 10px",background:"#555",border:"1px solid #fff",color:"white"},
-        children:"Подключиться повторно",onClick:async function(){
-          if(u.Q.isJoining)return;
-          u.Q.isErrored=false;
-          u.Q.isJoining=true;
-          (0,l.Lu)();
-          await new Promise(resolve=>setTimeout(resolve,1100));
-          if(window.bot?._client&&!window.bot._client.ended)(0,l.iG)()
-        }})'''),
+        children:withMic?"Повторить с доступом к микрофону":"Подключиться повторно",
+        onClick:async function(event){
+          const button=event.currentTarget;
+          const client=window.bot?._client;
+          if(!client||client.ended||u.Q.isJoining||!u.Q.isErrored)return;
+          const current=()=>window.bot?._client===client&&!client.ended;
+          const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+          let stream;
+          try{
+            if(withMic){
+              try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+              catch{if(current())window.alert("Нет доступа к микрофону. Проверьте разрешения сайта.");return}
+              stream.getTracks().forEach(track=>track.enabled=false);
+              if(!current()||!u.Q.isErrored||u.Q.isJoining||!button.isConnected)return;
+            }
+            u.Q.isErrored=false;
+            (0,l.Lu)();
+            await wait(1100);
+            if(!current())return;
+            (0,l.iG)();
+            for(let i=0;stream&&i<300&&current()&&u.Q.isJoining&&!u.Q.isConnected;i++)await wait(100);
+          }finally{stream?.getTracks().forEach(track=>track.stop())}
+        }},String(withMic)))'''),
     ('return getIsCustomChannelsEnabled()&&bot.once("login",function(){registerConnectMetadataChannel()',
      'return !getIsCustomChannelsEnabled()&&bot.once("login",registerVoiceChatChannel),getIsCustomChannelsEnabled()&&bot.once("login",function(){registerConnectMetadataChannel()'),
     ('console.log("got voice chat",e);', ''),
