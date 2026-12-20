@@ -19,6 +19,11 @@ def generate(root, shared):
         ('else if(window.Blob&&C instanceof Blob){let m;var O=new FileReader',
          'else if(C instanceof ArrayBuffer)processBuffer(S.from(C));'
          'else if(window.Blob&&C instanceof Blob){let m;var O=new FileReader'),
+        # LiveKit advertises its built-in TLS relay on 443 even when listening
+        # elsewhere. The existing HTTPS service owns 443 on this host.
+        ('m.iceServers.forEach(m=>{let C={urls:m.urls};',
+         '''m.iceServers.forEach(m=>{let C={urls:m.urls.map(url=>url.replace(
+             "turns:s3.logixy.net:443?","turns:s3.logixy.net:5349?"))};'''),
         ('B.nextTick(function(){O.bytesWritten+=m.length,C()})',
          'queueMicrotask(function(){O.bytesWritten+=m.length,C()})'),
     ]:

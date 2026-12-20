@@ -61,6 +61,25 @@ for old, new in [
     ('"communication.toggleMicrophone"===e&&(null==(a=toggleMicrophoneMuted)||a())',
      '"communication.toggleMicrophone"===e&&W.Q.isConnected&&(0,F.XT)()'),
     ('viewerConsole:["Backquote"]', 'viewerConsole:[null]'),
+    # The gateway reply timeout is independent of the WebRTC ICE timeout.
+    ('onVoiceConfig=function(e){P(e)}', 'onVoiceConfig=function(e){clearJoinTimeout(),P(e)}'),
+    ('c.connect(e.url,e.token,{autoSubscribe:!1})',
+     'c.connect(e.url,e.token,{autoSubscribe:!1,peerConnectionTimeout:25000})'),
+    ('(0,j.c0)("Voice chat failed to connect",String(t),!0)',
+     '''window.logixyReportClientIssue?.("feature-error",/pc connection|ICE/i.test(String(t))?
+        "Voice: WebRTC connection failed":"Voice: signalling failed"),
+        (0,j.c0)("Не удалось подключить голосовой чат","Нажмите V, чтобы повторить подключение.",!0)'''),
+    ('children:"Voice chat failed to connect. Check the notification for details."',
+     '''children:(0,a.jsx)("button",{type:"button",style:{font:"inherit",cursor:"pointer",
+        padding:"6px 10px",background:"#555",border:"1px solid #fff",color:"white"},
+        children:"Подключиться повторно",onClick:async function(){
+          if(u.Q.isJoining)return;
+          u.Q.isErrored=false;
+          u.Q.isJoining=true;
+          (0,l.Lu)();
+          await new Promise(resolve=>setTimeout(resolve,1100));
+          if(window.bot?._client&&!window.bot._client.ended)(0,l.iG)()
+        }})'''),
     ('return getIsCustomChannelsEnabled()&&bot.once("login",function(){registerConnectMetadataChannel()',
      'return !getIsCustomChannelsEnabled()&&bot.once("login",registerVoiceChatChannel),getIsCustomChannelsEnabled()&&bot.once("login",function(){registerConnectMetadataChannel()'),
     ('console.log("got voice chat",e);', ''),
