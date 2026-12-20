@@ -1,5 +1,7 @@
 # Minecraft Web Client
 
+**[Logixy Classic — сборка, авторизация и модуль Gravit](./logixy/README.md)** · [Играть](https://logixy.net/webplay/)
+
 ![banner](./docs-assets/banner.jpg)
 
 Minecraft **clone** written in TypeScript using the best modern web technologies. A vanilla-compatible client and integrated server packaged into a single web app.

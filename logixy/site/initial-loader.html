@@ -1,0 +1,78 @@
+<div class="initial-loader" lang="ru" style="position:fixed;inset:0;display:grid;place-items:center;z-index:10001;opacity:1;transition:opacity .3s ease-in-out">
+  <style>
+    .initial-loader {
+      background: #0a1c20 url('./logixy-forest-v1.webp') center center / cover no-repeat;
+      color: #fff;
+      font: 500 16px system-ui, sans-serif;
+      text-align: center;
+      isolation: isolate;
+    }
+    .initial-loader::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: radial-gradient(ellipse 42% 34% at 50% 49%, #03131791, transparent),
+        linear-gradient(180deg,#03131c24,#03131c4f 48%,#031319d9);
+    }
+    .initial-loader .logixy-brand {
+      position: absolute;
+      top: 48%;
+      left: 50%;
+      transform: translate(-50%,-50%);
+      width: min(320px,67vw,68vh);
+      filter: drop-shadow(0 4px 12px #00131bcc);
+    }
+    .initial-loader .logixy-brand img {display:block;width:100%;height:auto}
+    .initial-loader .logixy-classic {
+      display:flex;align-items:center;gap:14px;justify-content:center;
+      margin: clamp(8px,2vh,20px) auto 0;
+      width:88%;
+      font: 700 clamp(13px,min(4vw,4vh),19px)/1.2 system-ui,sans-serif;
+      letter-spacing:.34em;
+      text-shadow:0 2px 3px #00151c;
+    }
+    .initial-loader .logixy-classic::before,.initial-loader .logixy-classic::after {
+      content:'';height:1px;flex:1;background:linear-gradient(90deg,transparent,#80e9f2);
+    }
+    .initial-loader .logixy-classic::after {transform:scaleX(-1);margin-left:-.34em}
+    .initial-loader .logixy-status {
+      position:absolute;bottom:max(10%,env(safe-area-inset-bottom));left:50%;
+      transform:translateX(-50%);width:min(280px,68vw);
+      font: 500 clamp(15px,2.4vh,20px)/1.4 mojangles,system-ui,sans-serif;
+      text-shadow:0 2px 2px #00151c;
+    }
+    .initial-loader .logixy-track {
+      height:6px;margin-top:12px;background:#d1f6ff38;overflow:hidden;
+      mask-image: repeating-linear-gradient(to right,#000 0 12px,transparent 12px 14px);
+    }
+    .initial-loader .logixy-track::after {
+      display:block;content:'';height:100%;width:35%;
+      background:linear-gradient(90deg,transparent,#05d7ed 60%,#a4fcff);
+      animation: logixy-loading 1.65s linear infinite;
+    }
+    @keyframes logixy-loading {from{transform:translateX(-100%)}to{transform:translateX(290%)}}
+    @media (prefers-reduced-motion:reduce) {
+      .initial-loader .logixy-track::after {animation:none;width:100%;background:#03c6da}
+    }
+    @media (max-height:420px) {
+      .initial-loader .logixy-brand {top:41%}
+      .initial-loader .logixy-status {bottom:7%}
+    }
+    .initial-loader[data-error]::before {background:#06141be6}
+    .initial-loader .initial-loader-error {align-items:center;justify-content:center;flex-direction:column}
+  </style>
+  <div class="initial-loader-content">
+    <div class="logixy-brand">
+      <img src="./logixy-mark-v1.png" width="204" height="75" fetchpriority="high" alt="Logixy">
+      <div class="logixy-classic">CLASSIC</div>
+    </div>
+    <div class="logixy-status" role="status">Загрузка игры…<div class="logixy-track" aria-hidden="true"></div></div>
+  </div>
+  <div class="initial-loader-error" role="alert" style="display:none">
+    <h1 class="initial-loader-error-title">Не удалось загрузить игру</h1>
+    <p class="initial-loader-error-subtitle error-subtitle">Проверьте подключение и обновите страницу</p>
+    <p class="initial-loader-error-advanced advanced-info"></p>
+    <p class="initial-loader-ios-warning ios-warning">Требуется iOS 15 или новее</p>
+  </div>
+</div>

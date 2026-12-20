@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Adapt the pinned s3 client without changing any s3 deployment."""
+import hashlib
+import json
+import pathlib
+import re
+import runpy
+import subprocess
+import sys
+
+root = pathlib.Path(sys.argv[1])
+html = (root / "index.html").read_text()
+# Keep the native startup, error and removal handlers. Only replace their markup.
+site = pathlib.Path(__file__).parent.parent / "site"
+for asset in ("logixy-forest-v1.webp", "logixy-mark-v1.png"):
+    (root / asset).write_bytes((site / asset).read_bytes())
+loader = (site / "initial-loader.html").read_text()
+if "`" in loader or "${" in loader:
+    raise ValueError("Unsafe loader template literal")
+html, count = re.subn(r'(const loadingDiv = /\* html \*/ `)[^`]*(`\s+const insertLoadingDiv)',
+                      lambda m: m[1] + "\n" + loader + m[2], html)
+if count != 1:
+    raise ValueError("Unexpected initial loader")
+html = html.replace("An unexpected error occurred", "Произошла непредвиденная ошибка")
+bootstrap = [
+    ("logixy-proxy", 3), ("logixy-audio", 1), ("logixy-diagnostics", 4),
+    ("logixy-block-sounds", 3), ("logixy-entities", 7), ("logixy-item-visuals", 5), ("logixy-account", 1),
+    ("logixy-bed", 1), ("logixy-potions", 2), ("logixy-world-events", 4),
+    ("logixy-connection", 3),
+]
+html = re.sub(r'<!-- LOGIXY_BOOTSTRAP_START -->.*?<!-- LOGIXY_BOOTSTRAP_END -->', '', html, flags=re.S)
+for name, version in bootstrap:
+    html = re.sub(r'<script src="\./' + re.escape(name) + r'\.js(?:\?[^"]*)?"></script>', '', html)
+    source = pathlib.Path(__file__).parent.parent / "site" / (name + ".js")
+    (root / (name + ".js")).write_text(source.read_text())
+html = html.replace('<script src="./sounds.js?v=logixy26-1"></script>', '')
+# Generate bed-only hooks directly from upstream, independent of legacy UI patches.
+main_source = subprocess.check_output([
+    sys.executable, str(pathlib.Path(__file__).parent / "patch-client-bed.py"), str(root),
+], text=True).strip()
+mouse_chunk = subprocess.check_output([
+    sys.executable, str(pathlib.Path(__file__).parent / "patch-client-mouse.py"), str(root),
+], text=True).strip()
+main_source, mouse_chunk = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-potions.py")))["generate"](
+    root, main_source, mouse_chunk)
+mouse_chunk = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-movement.py")))["generate"](
+    root, mouse_chunk)
+mouse_chunk = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-world.py")))["generate"](
+    root, mouse_chunk)
+mouse_chunk = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-transport.py")))["generate"](
+    root, mouse_chunk)
+mouse_chunk = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-riders.py")))["generate"](
+    root, mouse_chunk)
+# Ctrl+W can close the tab before Firefox delivers the movement event.
+# Provide a modifier-free alternative through the native binding resolver.
+source = (root / main_source).read_text()
+source = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-appearance.py")))["main"](source)
+sprint = 'sprint:["ControlLeft","Left Stick"]'
+if source.count(sprint) != 1:
+    raise ValueError("Unexpected sprint binding")
+data = source.replace(sprint, 'sprint:[["ControlLeft","KeyR"],"Left Stick"]').encode()
+main_source = './static/js/index.logixy-sprint-' + hashlib.sha256(data).hexdigest()[:12] + '.js'
+(root / main_source).write_bytes(data)
+native_main = '<script defer src="' + main_source + '"></script>'
+main = re.search(r'<script defer src="\./static/js/index\.[^"]+\.js"></script>', html)
+if main:
+    html = html.replace(main.group(0), native_main, 1)
+else:
+    existing = re.search(r'<script defer src="\./logixy-start\.js[^"]*" data-main="([^"]+)"></script>', html)
+    if not existing:
+        raise RuntimeError("Cannot identify the pinned main game bundle")
+    html = html.replace(existing.group(0), native_main, 1)
+html, replacements = re.subn(
+    r'<script defer src="\./static/js/918\.[^"]+\.js"></script>',
+    '<script defer src="' + mouse_chunk + '"></script>', html, count=1,
+)
+if replacements != 1:
+    raise RuntimeError("Cannot identify the pinned inventory shared chunk")
+html = re.sub(
+    r'<script\b[^>]*\bsrc="\./logixy-(?:ui|identity|inventory(?:-diagnostics)?|sleep|start)\.js(?:\?[^"]*)?"[^>]*></script>',
+    '', html,
+)
+block = '<!-- LOGIXY_BOOTSTRAP_START -->\n<link rel="preload" as="script" href="' + main_source + '">\n'
+block += "\n".join(f'<script src="./{name}.js?v={version}"></script>' for name, version in bootstrap)
+block += '\n<script src="./sounds.js?v=logixy26-1"></script>\n<!-- LOGIXY_BOOTSTRAP_END -->'
+html = html.replace("<head>", "<head>" + block, 1)
+html = re.sub(r'<script src="\./b24mc-app\.js[^"]*"></script>', '', html)
+for old, new in [("b24mc-proto.js", "logixy-proto.js"), ("b24mc-lock.js", "logixy-lock.js")]:
+    content = (root / old if (root / old).exists() else root / new).read_text()
+    if "lock" in old:
+        content = content.replace("портала Битрикс24", "сайта").replace("[b24mc]", "[logixy]")
+    (root / new).write_text(content)
+    html = html.replace(old, new)
+html = html.replace("b24mc.webmanifest", "logixy.webmanifest").replace('content="b24mc"', 'content="Logixy Classic"')
+html = re.sub(r"<title>.*?</title>", "<title>Logixy Classic — Minecraft в браузере</title>", html, flags=re.S)
+(root / "index.html").write_text(html)
+(root / "config.json").write_text(json.dumps({
+    "version": 1,
+    "defaultHost": "play.logixy.net:3939",
+    "defaultProxy": "https://logixy.net:443",
+    "defaultProxies": [],
+    "mapsProvider": "", "skinTexturesProxy": "", "p2pRelayServer": "",
+    "promoteServers": [{"ip": "play.logixy.net:3939", "name": "Logixy Classic", "version": "26.1",
+                        "description": "Сервер 26.3 • веб-клиент 26.1"}],
+    "rightSideText": "Logixy Classic", "splashText": "Logixy Classic", "splashTextFallback": "Logixy Classic",
+    "pauseLinks": [],
+    "defaultUsername": "", "allowAutoConnect": True,
+    "defaultSettings": {"loadPlayerSkins": False, "renderDistance": 4,
+                        "dayCycleAndLighting": True, "newVersionsLighting": True},
+    # Do not send project player identities to third-party skin lookup services.
+    "forceSettings": {"loadPlayerSkins": False, "remoteSoundsLoadTimeout": 2000},
+    "mobileButtons": [
+        {"action": "general.chat", "actionHold": "", "label": ""},
+        {"action": "general.playersList", "actionHold": "", "icon": "pixelarticons:users", "label": "TAB"},
+        {"action": "ui.pauseMenu", "actionHold": "", "label": ""}
+    ]
+}, ensure_ascii=False, indent=2) + "\n")
+(root / "logixy.webmanifest").write_text(json.dumps({
+    "id": "/webplay/", "name": "Logixy Classic", "short_name": "Classic",
+    "start_url": "/webplay/", "scope": "/webplay/", "display": "standalone",
+    "background_color": "#14251f", "theme_color": "#14251f",
+    "icons": [{"src": "favicon.png", "sizes": "512x512", "type": "image/png"}]
+}, ensure_ascii=False, indent=2) + "\n")
+# The inherited s3 service worker contains s3-specific offline caching. Do not retain it.
+# This deliberately network-only worker is scoped to /webplay/client/, never to the project website.
+(root / "service-worker.js").write_text(
+    "// Logixy webplay: no offline cache for session-dependent game startup.\n"
+    "self.addEventListener('install',()=>self.skipWaiting());\n"
+    "self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));\n"
+)
+# Remove only inherited custom s3 files from this isolated copy, not game resources.
+for name in ["b24mc-app.js", "b24mc-proto.js", "b24mc-lock.js", "b24mc.webmanifest"]:
+    (root / name).unlink(missing_ok=True)
+subprocess.run([
+    "node",
+    str(pathlib.Path(__file__).parent / "build-sound-map.js"),
+    str(root),
+], check=True)
+subprocess.run([
+    sys.executable, str(pathlib.Path(__file__).parent / "extract-paintings.py"), str(root),
+], check=True)
+manifest = {}
+for file in sorted(root.rglob("*")):
+    if file.is_file():
+        manifest[str(file.relative_to(root))] = hashlib.sha256(file.read_bytes()).hexdigest()
+(root.parent / "client-checksums.json").write_text(json.dumps(manifest, indent=2) + "\n")
+print("Prepared pinned s3 client: 26.1, Logixy proxy only, no s3 sessions or offline cache")

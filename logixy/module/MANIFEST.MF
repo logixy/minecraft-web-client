@@ -1,0 +1,3 @@
+Manifest-Version: 1.0
+Module-Main-Class: net.logixy.webplay.WebPlayModule
+

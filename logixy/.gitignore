@@ -1,0 +1,10 @@
+/build/
+/config.json
+/module/classes/
+*.jar
+*.class
+*.log
+*.jsonl
+__pycache__/
+node_modules/
+!gateway/package-lock.json
