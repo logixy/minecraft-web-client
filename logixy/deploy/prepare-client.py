@@ -55,6 +55,56 @@ mouse_chunk = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-
 # Provide a modifier-free alternative through the native binding resolver.
 source = (root / main_source).read_text()
 source = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-appearance.py")))["main"](source)
+# The Classic destination uses host:port, not a ws:// server address. Enable
+# only the native voice channel and keep credentials out of the console.
+for old, new in [
+    ('return getIsCustomChannelsEnabled()&&bot.once("login",function(){registerConnectMetadataChannel()',
+     'return !getIsCustomChannelsEnabled()&&bot.once("login",registerVoiceChatChannel),getIsCustomChannelsEnabled()&&bot.once("login",function(){registerConnectMetadataChannel()'),
+    ('console.log("got voice chat",e);', ''),
+    ('case"available":(0,A.fq)();break;', 'case"switch":(0,A.dl)().then(()=>{if(w.YM.voiceChatEnabled&&w.YM.voiceChatConsented)(0,A.iG)()});break;case"available":(0,A.fq)();break;'),
+    ('This server offers proximity voice chat. You will hear nearby players, and they will hear you.',
+     'Голосовой чат Classic: слышно игроков в радиусе 48 блоков. Для разговора удерживайте Ё.'),
+    ('Voice chat is not moderated. You may hear anything other players say.',
+     'Голосовой чат не модерируется. Микрофон включается по вашей команде.'),
+    ('"Hold ",(0,r.jsx)("b",{children:"`"})," to talk. You can mute individual players at any time from the voice menu (V)."',
+     '"Меню голоса и отключение отдельных игроков — V."'),
+    ('label:"Enable",onClick:function(){(0,o.iG)()', 'label:"Включить",onClick:function(){(0,o.iG)()'),
+    ('label:"No thanks",onClick:function(){return(0,o.FP)()', 'label:"Нет, спасибо",onClick:function(){return(0,o.FP)()'),
+    ('x.current=g;var O=!0,render=function(){O&&i.render(a,o)};',
+     '''x.current=g;var O=!0,gear=null,render=function(){
+         if(!O)return;
+         if(gear)gear.sync();
+         i.render(a,o)
+     };
+     if(c&&window.bot?.inventory&&window.world?.entities?.updateEntityEquipment){
+         const inv=window.bot.inventory, manager=window.world.entities;
+         const group=new C.constructor();
+         group.position.y=-16;
+         group.rotation.y=Math.PI;
+         group.scale.setScalar(16);
+         group.playerObject=g;
+         g.add(group);
+         C.scale.multiplyScalar(.94);
+         C.position.y+=R*3;
+         let pending;
+         function update(slot){
+             if(!O||slot<5||slot>8)return;
+             manager.updateEntityEquipment(group,{equipment:[null,null,...inv.slots.slice(5,9).reverse()]});
+             render();
+             clearTimeout(pending);
+             pending=setTimeout(render,300);
+         }
+         gear={sync:()=>manager.syncArmorPositions(group),close:()=>{
+             inv.removeListener("updateSlot",update);clearTimeout(pending);
+         }};
+         inv.on("updateSlot",update);
+         update(5);
+     }'''),
+    ('handlePointerMove),function(){var t;O=!1,void 0!==e', 'handlePointerMove),function(){var t;O=!1,gear?.close(),void 0!==e'),
+]:
+    if source.count(old) != 1:
+        raise ValueError("Unexpected voice channel hook: " + old)
+    source = source.replace(old, new)
 sprint = 'sprint:["ControlLeft","Left Stick"]'
 if source.count(sprint) != 1:
     raise ValueError("Unexpected sprint binding")

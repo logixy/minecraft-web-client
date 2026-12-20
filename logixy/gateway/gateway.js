@@ -55,6 +55,7 @@ function bridge(ws, identity, options = {}) {
   front._hasBundlePacket = false
   const stream = gameStream(ws)
   let upstream
+  let leaveVoice
   let closed = false
   let started = false
   let success = false
@@ -66,6 +67,7 @@ function bridge(ws, identity, options = {}) {
   const close = (message) => {
     if (closed) return
     closed = true
+    leaveVoice?.()
     clearTimeout(loginTimer)
     if (message && ws.readyState === 1) ws.send('proxy-shutdown:' + message)
     if (ws.readyState === 1) {
@@ -132,8 +134,13 @@ function bridge(ws, identity, options = {}) {
     // The gateway is the upstream Minecraft endpoint. Reply promptly even while a mobile
     // browser's main thread is busy meshing chunks; still forward requests to its watchdog.
     upstream.on('keep_alive', packet => upstream.write('keep_alive', packet))
+    // The protocol decoder clears each continuation bit in the original
+    // equipment buffer. Re-encode the decoded list instead of forwarding it.
+    upstream.on('entity_equipment', packet => {
+      if (!closed && front.state === mc.states.PLAY) front.write('entity_equipment', packet)
+    })
     upstream.on('raw', (buffer, meta) => {
-      if (closed || meta.name === 'encryption_begin') return
+      if (closed || meta.name === 'encryption_begin' || meta.name === 'entity_equipment') return
       if (ws.bufferedAmount > 16 * 1024 * 1024) {
         event('browser_backpressure', { bufferedBytes: ws.bufferedAmount })
         return fail()
@@ -153,6 +160,7 @@ function bridge(ws, identity, options = {}) {
     upstream.on('success', packet => {
       if (packet.uuid.toLowerCase() !== identity.uuid.toLowerCase() || packet.username !== identity.name) return fail()
       event('gravit_login_verified')
+      leaveVoice = options.attachVoice?.(front, upstream, identity)
     })
     const target = {
       host: options.targetHost || '127.0.0.1',
@@ -180,6 +188,8 @@ function bridge(ws, identity, options = {}) {
     if (closed || [mc.states.HANDSHAKING, mc.states.STATUS].includes(meta.state) || meta.name === 'login_start') return
     if (!upstream || upstream.ended || meta.state !== upstream.state) return fail()
     if (meta.name === 'keep_alive') return // Already answered by the authenticated gateway.
+    if (leaveVoice && meta.name === 'custom_payload' &&
+        front.deserializer.parsePacketBuffer(buffer).data.params.channel === 'minecraft-web-client:voice-chat') return
     if (meta.name === 'settings') {
       const settings = front.deserializer.parsePacketBuffer(buffer).data.params
       const limit = options.webViewDistance || 4
@@ -410,6 +420,9 @@ function createGateway(config) {
 
 if (require.main === module) {
   const config = JSON.parse(fs.readFileSync(process.env.WEBPLAY_CONFIG || '/home/logic/classic-webplay/config.json'))
+  if (process.env.LIVEKIT_CONFIG) {
+    config.attachVoice = require('./voice').createVoice(JSON.parse(fs.readFileSync(process.env.LIVEKIT_CONFIG)))
+  }
   const { server } = createGateway(config)
   server.listen(config.port || 8092, '127.0.0.1', () => console.log('Logixy Classic webplay listening on loopback; protocol ' + PROTOCOL))
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {

@@ -332,6 +332,10 @@ test('encrypted authenticated upstream, compression and configuration round-trip
       keepAliveReply()
     })
     client.write('keep_alive', { keepAliveId: 123n })
+    client.write('entity_equipment', { entityId: 19, equipments: [2, 3, 4, 5].map(slot => ({
+      slot, item: { itemCount: 1, itemId: 900 + slot, addedComponentCount: 0, removedComponentCount: 0,
+        components: [], removeComponents: [] }
+    })) })
     client.on('custom_payload', packet => {
       assert.equal(packet.channel, 'logixy:test')
       assert.equal(packet.data.toString(), 'browser-to-server')
@@ -373,11 +377,14 @@ test('encrypted authenticated upstream, compression and configuration round-trip
     browser.write('custom_payload', { channel: 'logixy:test', data: Buffer.from('browser-to-server') })
   })
   const received = once(browser, 'custom_payload')
+  const equipment = once(browser, 'entity_equipment')
   browser.write('set_protocol', { protocolVersion: PROTOCOL, serverHost: 'ignored.invalid', serverPort: 1, nextState: 2 })
   browser.state = mc.states.LOGIN
   // UUID from the browser is deliberately different and must not affect the upstream identity.
   browser.write('login_start', { username: name, playerUUID: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee' })
   const [packet] = await received
+  assert.deepEqual((await equipment)[0].equipments.map(e => [e.slot, e.item.itemId]),
+    [[2, 902], [3, 903], [4, 904], [5, 905]])
   assert.equal(packet.data.toString(), 'server-to-browser')
   assert.equal(browser.cipher, null) // browser leg is secured by WSS in production
   assert.equal(upstreamEncrypted, true)
