@@ -88,10 +88,10 @@ test('cursor drop, shift and native sync fields survive without invented state i
 // No account, network connection or real player data is used. Gateway's normal
 // dependency tree supplies protocol/NBT/registry; bundle path is opt-in.
 const bundle=process.env.LOGIXY_INVENTORY_PINNED;
-function patchedBundle(source) {
+function patchedBundle(source,script='patch-client-inventory.py') {
     return execFileSync('python3',['-c',
         'import runpy,sys;print(runpy.run_path(sys.argv[1])["transform"](sys.stdin.read()),end="")',
-        require('node:path').resolve(__dirname,'../../deploy/patch-client-inventory.py')],
+        require('node:path').resolve(__dirname,'../../deploy',script)],
         {input:source,maxBuffer:32*1024*1024,stdio:['pipe','pipe','pipe']}).toString();
 }
 function slotFactory(patched,context) {
@@ -99,7 +99,7 @@ function slotFactory(patched,context) {
     assert.equal(createHash('sha256').update(source).digest('hex'),
         'c3defe6da01d642de265b767aac115202bf06f238328599e30dd8f61944b95de');
     if (patched) {
-        source=patchedBundle(source);
+        source=patchedBundle(source,patched==='mouse'?'patch-client-mouse.py':undefined);
     }
     const chunks=[];
     vm.runInNewContext(source,{self:{webpackChunkminecraft_web_client:chunks}});
@@ -141,6 +141,28 @@ function mouse(touch=false) {
     return {button:0,shiftKey:false,preventDefault(){},stopPropagation(){},
         nativeEvent:{sourceCapabilities:{firesTouchEvents:touch}}};
 }
+test('opening a chest over a stack ignores the world release but accepts the next click and drag',
+    {skip:!bundle},()=>{
+        const actions=[],context=slotContext(action=>actions.push(action));
+        const Slot=slotFactory('mouse',context);
+        const slot=Slot({index:13,item:{type:1,count:32}}).props;
+        const right=()=>({...mouse(),button:2});
+        slot.onMouseUp(right());
+        slot.onMouseUp(mouse());
+        assert.equal(actions.length,0);
+        slot.onMouseDown(right());
+        slot.onMouseUp(right());
+        slot.onMouseUp(right());
+        assert.equal(actions.length,1);
+        assert.equal(actions[0].button,'right');
+        let releases=0;
+        context.isDragging=true;
+        context.dragSlots=[13,14];
+        context.endDrag=()=>releases++;
+        Slot({index:14}).props.onMouseUp(mouse());
+        assert.equal(releases,1);
+        assert.equal(actions.length,1);
+    });
 test('pinned Slot: touch-capable browser silently ignores genuine mouse clicks',
     {skip:!bundle},()=>{
         const actions=[],Slot=slotFactory(false,slotContext(action=>actions.push(action)));

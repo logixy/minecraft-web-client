@@ -7,7 +7,13 @@ import sys
 
 ORIGINAL_SHA256 = "c3defe6da01d642de265b767aac115202bf06f238328599e30dd8f61944b95de"
 PATCHES = (
-    ("function Slot(m){", "function logixyTouchMouse(m){var x=m&&(m.nativeEvent||m);return!!(x&&x.sourceCapabilities&&x.sourceCapabilities.firesTouchEvents)}function Slot(m){", 1),
+    ("function Slot(m){", "function logixyTouchMouse(m){var x=m&&(m.nativeEvent||m);return!!(x&&x.sourceCapabilities&&x.sourceCapabilities.firesTouchEvents)}function Slot(m){const logixyPress=(0,$.useRef)(null);", 1),
+    # A chest can mount between the world interaction and its mouseup.
+    # Require a matching down on this Slot, except for a native multi-slot drag.
+    ("eF.current=!1;var x=2===m.button", "logixyPress.current=m.button,eF.current=!1;var x=2===m.button", 1),
+    (",m.stopPropagation();var x=2===m.button",
+     ";const pressed=logixyPress.current;logixyPress.current=null;"
+     "if(pressed!==m.button&&!(ex&&eI.length>1))return;m.stopPropagation();var x=2===m.button", 1),
     ("function(m){if(!eU&&!ed){m.preventDefault()", "function(m){if(!logixyTouchMouse(m)&&!ed){m.preventDefault()", 2),
     ("function(m){eU||ed||(m.preventDefault(),eT()", "function(m){logixyTouchMouse(m)||ed||(m.preventDefault(),eT()", 1),
     ("function(m){!eU&&!ed&&!ey&&!eb&&(el||e_)", "function(m){!logixyTouchMouse(m)&&!ed&&!ey&&!eb&&(el||e_)", 1),
