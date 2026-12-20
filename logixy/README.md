@@ -35,10 +35,18 @@ npm test --prefix gateway
 ## Gravit 5.5.5 и сайт
 
 Для русских ников (включая Ё/ё, до 16 символов) соберите адаптер
-`PAPER_HOME=/path/to/Classic sh paper/build.sh` с JDK 25 и установите
-`build/LogixyClassicNames.jar` в `Classic/plugins`. Сборка привязана к
-Paper 26.3 build 277. Оставьте `online-mode` и `perform-username-validation`
-включёнными. Исключение действует только для подключений с loopback,
+`PAPER_HOME=/path/to/Classic sh paper/build.sh` с JDK 25. Нужны оба файла:
+
+1. `build/LogixyClassicNames.jar` в `Classic/plugins` для первого пакета входа.
+2. `build/LogixyProfiles.jar` в корне Classic. Добавьте параметр JVM
+   `-javaagent:/path/to/Classic/LogixyProfiles.jar` до запуска ServerWrapper.
+   Paper после авторизации повторно проверяет имя при создании профиля.
+   Агент расширяет допустимый набор букв у `StringUtil.isValidPlayerName`
+   только для проверенной версии класса. При несовпадении SHA-256 остаётся
+   исходная проверка. В журнале ожидается `[LogixyProfiles] Paper 26.3 profile names enabled`.
+
+Сборка привязана к Paper 26.3 build 277. Оставьте `online-mode` и `perform-username-validation`
+включёнными. Исключение для первого пакета действует только для подключений с loopback,
 имя и UUID по-прежнему проверяет Gravit. При обновлении перезапустите
 LaunchServer, Classic и веб-шлюз.
 

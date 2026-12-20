@@ -10,3 +10,9 @@ trap 'rm -rf "$out"' EXIT
 mkdir -p build
 javac -proc:none --release 25 -encoding UTF-8 -cp "$cp" -d "$out" paper/ClassicNames.java
 jar cf build/LogixyClassicNames.jar -C "$out" . -C paper plugin.yml
+mkdir "$out/agent"
+javac -proc:none --release 25 -encoding UTF-8 -d "$out/agent" paper/ProfileNames.java
+echo 'Premain-Class: net.logixy.webplay.ProfileNames' > "$out/manifest"
+jar cfm build/LogixyProfiles.jar "$out/manifest" -C "$out/agent" .
+javac -proc:none --release 25 -encoding UTF-8 -cp "$cp" -d "$out" paper/ProfileNamesTest.java
+java -javaagent:build/LogixyProfiles.jar -cp "$out:$cp" ProfileNamesTest
