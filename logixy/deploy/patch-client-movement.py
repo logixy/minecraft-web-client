@@ -40,6 +40,10 @@ ENCHANTS = '''if(this.componentMap?.has("enchantments")){
 def generate(root, shared):
     source = (root / shared).read_text()
     for old,new in [
+        # 26.1 entity_velocity uses lpVec3, already in blocks/tick. Only
+        # legacy velocityX/Y/Z shorts need Mineflayer's 1/8000 scaling.
+        ('updateEntityVelocity(S,O.fromNotchVelocity(C)),isControlledHorse(S)',
+         'updateEntityVelocity(S,null!=x.velocity?C:O.fromNotchVelocity(C)),isControlledHorse(S)'),
         ('write(m,x){this.serializer.writable', WRITE),
         ('function tickPhysics(x){if("play"!==m._client.state)return;flushReplies();', RECOVER),
         ('m.look=async(x,C,S)=>{tv.done', 'm.look=async(x,C,S)=>{if(!Number.isFinite(x)||!Number.isFinite(C))return;tv.done'),
