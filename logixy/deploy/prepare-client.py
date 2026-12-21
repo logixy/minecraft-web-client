@@ -25,7 +25,7 @@ html = html.replace("An unexpected error occurred", "Произошла непр
 bootstrap = [
     ("logixy-proxy", 3), ("logixy-audio", 1), ("logixy-diagnostics", 4),
     ("logixy-block-sounds", 3), ("logixy-entities", 7), ("logixy-item-visuals", 5), ("logixy-account", 2),
-    ("logixy-bed", 1), ("logixy-potions", 2), ("logixy-world-events", 4),
+    ("logixy-bed", 1), ("logixy-potions", 2), ("logixy-world-events", 5),
     ("logixy-connection", 3),
 ]
 html = re.sub(r'<!-- LOGIXY_BOOTSTRAP_START -->.*?<!-- LOGIXY_BOOTSTRAP_END -->', '', html, flags=re.S)
@@ -51,6 +51,8 @@ mouse_chunk = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-
     root, mouse_chunk)
 mouse_chunk = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-riders.py")))["generate"](
     root, mouse_chunk)
+mounts = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-mounts.py")))
+mouse_chunk = mounts["generate"](root, mouse_chunk)
 # Ctrl+W can close the tab before Firefox delivers the movement event.
 # Provide a modifier-free alternative through the native binding resolver.
 source = (root / main_source).read_text()
@@ -145,6 +147,7 @@ for old, new in [
     if source.count(old) != 1:
         raise ValueError("Unexpected voice channel hook: " + old)
     source = source.replace(old, new)
+source = mounts["main"](source)
 sprint = 'sprint:["ControlLeft","Left Stick"]'
 if source.count(sprint) != 1:
     raise ValueError("Unexpected sprint binding")
