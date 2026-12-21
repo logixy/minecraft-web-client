@@ -65,16 +65,16 @@ test('real 26.1 world clock IDs are independent of dimension IDs; server age cor
   bot.emit('respawn')
   assert.equal(bot.time.timeOfDay,6000)
 })
-test('a flock shares one soft step stream without suppressing other sounds',()=>{
+test('simultaneous chicken steps retain their individual volume and pitch',()=>{
   const {bot}=fixture()
   bot.entities={}
   const heard=[]
   events.sound(bot,class {})
   bot.on('soundEffectHeard',(name,pos,volume,pitch)=>heard.push([name,volume,pitch]))
-  for(const name of ['chicken.step','chicken.step','chicken.ambient','pig.step']){
-    bot._client.emit('sound_effect',{sound:{data:{soundName:'minecraft:entity.'+name}},x:0,y:0,z:0,volume:1,pitch:1.2})
+  for(const [volume,pitch] of [[.15,1.2],[.1,.9]]){
+    bot._client.emit('sound_effect',{sound:{data:{soundName:'minecraft:entity.chicken.step'}},x:0,y:0,z:0,volume,pitch})
   }
-  assert.deepEqual(heard,[['entity.chicken.step',.45,1.2],['entity.chicken.ambient',1,1.2],['entity.pig.step',1,1.2]])
+  assert.deepEqual(heard,[['entity.chicken.step',.15,1.2],['entity.chicken.step',.1,.9]])
 })
 test('coordinate and entity sounds use decoded holder IDs once, inline sounds keep pitch and volume',t=>{
   const {bot,send}=fixture()

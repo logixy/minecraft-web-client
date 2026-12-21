@@ -1,4 +1,4 @@
-"""Smooth the pinned fishing, splash and flock recordings in both renderers."""
+"""Cache short effects and smooth fishing and splash recordings in both renderers."""
 from hashlib import sha256
 import re
 
@@ -13,9 +13,9 @@ LOADER = r'''function logixyEffect(owner,loader,url){
     const cache=owner.logixyEffects??=new Map();
     if(cache.has(file))return cache.get(file);
     const pending=loader.loadAsync(url).then(buffer=>{
-        const step=file.startsWith("mob/");
+        if(file.startsWith("mob/chicken/"))return buffer;
         const level=file==="random/splash.mp3" ? .72 : file==="entity/bobber/castfast.mp3" ? .75 : 1;
-        const attack=Math.round(buffer.sampleRate*(step ? .010 : .008));
+        const attack=Math.round(buffer.sampleRate*.008);
         const release=Math.round(buffer.sampleRate*.004);
         for(let channel=0;channel<buffer.numberOfChannels;channel++){
             const samples=buffer.getChannelData(channel);

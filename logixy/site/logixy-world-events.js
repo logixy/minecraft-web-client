@@ -149,7 +149,6 @@
     }
     function sound(bot,Vec3) {
         jukebox(bot);
-        let lastChickenStep=-Infinity;
         function play(packet,position) {
             if (!position) return;
             const holder=packet.sound;
@@ -157,15 +156,6 @@
             // sounds registry from its bundled data, but loads sounds.js.
             const name=key(holder?.data?.soundName || root.soundMap?.soundsIdToName?.[holder?.soundId]);
             if (!name || !/^[a-z0-9_.-]+$/.test(name)) return;
-            // A flock sends a separate short tap per bird. Mix it as one
-            // quieter footstep stream while preserving position and pitch.
-            if (name==='entity.chicken.step') {
-                const now=performance.now();
-                if (now-lastChickenStep<180) return;
-                lastChickenStep=now;
-                bot.emit('soundEffectHeard',name,position,packet.volume*.45,packet.pitch);
-                return;
-            }
             bot.emit('soundEffectHeard',name,position,packet.volume,packet.pitch);
         }
         bot._client.on('sound_effect',p=>play(p,new Vec3(p.x/8,p.y/8,p.z/8)));
