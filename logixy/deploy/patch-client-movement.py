@@ -37,9 +37,17 @@ ENCHANTS = '''if(this.componentMap?.has("enchantments")){
     return (data?.enchantments??[]).map(entry=>({name:x.enchantments[entry.id]?.name??null,lvl:entry.level}));
 }'''
 
+# In the pinned 26.1 registry this restriction tag masks mineable/pickaxe.
+# Use the speed table even for low tiers; canHarvest still controls drops
+# and the 30 vs 100 divisor. Crafter has no harvestTools in this dataset.
+MINING_TABLE = ('let $=m.materials[this.material],ee=x&&$&&$[x]',
+                'let $=m.materials[this.material==="incorrect_for_wooden_tool"&&this.harvestTools?'
+                '"mineable/pickaxe":this.material],ee=x&&$&&$[x]')
+
 def generate(root, shared):
     source = (root / shared).read_text()
     for old,new in [
+        MINING_TABLE,
         # 26.1 entity_velocity uses lpVec3, already in blocks/tick. Only
         # legacy velocityX/Y/Z shorts need Mineflayer's 1/8000 scaling.
         ('updateEntityVelocity(S,O.fromNotchVelocity(C)),isControlledHorse(S)',

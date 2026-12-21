@@ -83,6 +83,11 @@ LiveKit Server 1.14.1 (TCP 7881, UDP 7882 для WebRTC). HTTP API доступ�
 только на loopback:7880 на s2. Пример маршрута Nginx — `deploy/voice.nginx`. Не записывайте
 URL голосового WebSocket в журнал: в запросе передаётся билет.
 
+Для автозапуска скопируйте `deploy/livekit-network.conf` в
+`~/.config/systemd/user/classic-livekit.service.d/network.conf`, заменив
+`192.0.2.10` на локальный адрес интерфейса. После `systemctl --user daemon-reload`
+и перезапуска служба дождётся адреса и проверит открытие RTC UDP-порта.
+
 Для WebRTC за NAT используется coturn на том же сервере s2.
 В `rtc.turn_servers` добавьте две записи для `signaling.logixy.net:3478`
 с `protocol: udp` и `protocol: tcp`, `ttl: 600` и общим секретом coturn
