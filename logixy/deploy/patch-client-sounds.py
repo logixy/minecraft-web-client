@@ -35,6 +35,18 @@ LOADER = r'''function logixyEffect(owner,loader,url){
 }'''
 
 def patch(source, worker):
+    # Three.setVolume ramps from the GainNode default (1) with a 10 ms
+    # time constant. Set the initial gain before play; keep later slider
+    # changes smoothed. Otherwise even a 0.001 splash starts at full volume.
+    initial, immediate = (
+        ('a.setVolume(l*this.baseVolume),a.setPlaybackRate(i)',
+         'a.gain.gain.value=l*this.baseVolume,a.setPlaybackRate(i)')
+        if worker else
+        ('$.setVolume(es*C.baseVolume),$.setPlaybackRate(B)',
+         '$.gain.gain.value=es*C.baseVolume,$.setPlaybackRate(B)'))
+    if source.count(initial)!=1:
+        raise ValueError('Unexpected positional sound gain hook')
+    source=source.replace(initial,immediate)
     load, call, end, fail = (
         ('u.loadAsync(t).then(g=>{if(Date.now()-m>s)',
          'logixyEffect(this,u,t).then(g=>{if(!this.activeSounds.has(a))return;if(Date.now()-m>s)',
