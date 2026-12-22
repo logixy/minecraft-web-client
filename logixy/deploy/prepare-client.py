@@ -55,6 +55,8 @@ mounts = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-mount
 mouse_chunk = mounts["generate"](root, mouse_chunk)
 mouse_chunk = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-sounds.py")))["generate"](
     root, mouse_chunk)
+mouse_chunk = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-arrows.py")))["generate"](
+    root, mouse_chunk)
 # Ctrl+W can close the tab before Firefox delivers the movement event.
 # Provide a modifier-free alternative through the native binding resolver.
 source = (root / main_source).read_text()
