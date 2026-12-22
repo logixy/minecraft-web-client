@@ -76,6 +76,22 @@ test('simultaneous chicken steps retain their individual volume and pitch',()=>{
   }
   assert.deepEqual(heard,[['entity.chicken.step',.15,1.2],['entity.chicken.step',.1,.9]])
 })
+test('explosion plays once at the exact centre even without knockback or broken blocks',t=>{
+  const {bot,send}=fixture()
+  class V { constructor(x,y,z){Object.assign(this,{x,y,z})} }
+  const soundId=data.soundsByName['entity.generic.explode'].id-1
+  global.soundMap={soundsIdToName:{[soundId]:'entity.generic.explode'}}
+  t.after(()=>delete global.soundMap)
+  const heard=[]
+  events.sound(bot,V)
+  bot.on('soundEffectHeard',(...args)=>heard.push(args))
+  const center=new V(-5.5,120.25,1.5)
+  send('explosion',{center,radius:3,blockCount:0,playerKnockback:null,
+    explosionParticle:{type:'explosion'},sound:{soundId},blockParticles:[]})
+  assert.equal(heard.length,1)
+  assert.deepEqual(heard[0].slice(0,3),['entity.generic.explode',center,4])
+  assert.ok(heard[0][3]>=.56 && heard[0][3]<=.84)
+})
 test('coordinate and entity sounds use decoded holder IDs once, inline sounds keep pitch and volume',t=>{
   const {bot,send}=fixture()
   class V {

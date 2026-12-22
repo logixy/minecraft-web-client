@@ -159,6 +159,13 @@
             bot.emit('soundEffectHeard',name,position,packet.volume,packet.pitch);
         }
         bot._client.on('sound_effect',p=>play(p,new Vec3(p.x/8,p.y/8,p.z/8)));
+        bot._client.on('explosion',({center,sound})=>{
+            // Explosion packets carry a sound holder and an unscaled centre.
+            // Vanilla supplies the volume and a triangular pitch variation locally.
+            if (!center || ![center.x,center.y,center.z].every(Number.isFinite)) return;
+            const pitch=.7*(1+.2*(Math.random()-Math.random()));
+            play({sound,volume:4,pitch},new Vec3(center.x,center.y,center.z));
+        });
         bot._client.on('entity_sound_effect',p=>{
             const entity=bot.entities[p.entityId];
             if (entity?.position) play(p,entity.position.clone());
