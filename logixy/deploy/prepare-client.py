@@ -157,6 +157,12 @@ for label, translation in [('Game Menu', 'Меню игры'), ('Disconnect & Re
     if source.count(literal) != 1:
         raise ValueError("Unexpected pause menu label: " + label)
     source = source.replace(literal, f'(window.LogixyLang?.code==="ru"?"{translation}":{literal})')
+overlay = 'var hasText=function(e){return null!=e&&""!==e&&'
+row = 'id:"plist-player-".concat(e.uuid),children:['
+if source.count(overlay) != 1 or source.count(row) != 1:
+    raise ValueError("Unexpected player list layout")
+heads = pathlib.Path(__file__).with_name("tab-heads.js").read_text()
+source = source.replace(overlay, heads + '\n' + overlay).replace(row, row + 'tabHead(e.username),')
 sprint = 'sprint:["ControlLeft","Left Stick"]'
 if source.count(sprint) != 1:
     raise ValueError("Unexpected sprint binding")
