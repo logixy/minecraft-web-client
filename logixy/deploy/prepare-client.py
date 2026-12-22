@@ -152,6 +152,11 @@ for old, new in [
         raise ValueError("Unexpected voice channel hook: " + old)
     source = source.replace(old, new)
 source = mounts["main"](source)
+for label, translation in [('Game Menu', 'Меню игры'), ('Disconnect & Reset', 'Отключиться и сбросить')]:
+    literal = json.dumps(label)
+    if source.count(literal) != 1:
+        raise ValueError("Unexpected pause menu label: " + label)
+    source = source.replace(literal, f'(window.LogixyLang?.code==="ru"?"{translation}":{literal})')
 sprint = 'sprint:["ControlLeft","Left Stick"]'
 if source.count(sprint) != 1:
     raise ValueError("Unexpected sprint binding")

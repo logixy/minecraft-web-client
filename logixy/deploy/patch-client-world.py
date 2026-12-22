@@ -84,13 +84,14 @@ def generate(root,shared):
     if source.count(start)!=1 or source.count(end)!=1:
         raise ValueError('Unexpected mouse interaction handler')
     source=source.replace(start,
-        'usingConsumable(){const n=this.itemBeingUsed?.name;'
+        'usingContinuousItem(){const n=this.itemBeingUsed?.name;'
         'return this.bot.version==="26.1"&&!!n&&('
+        'n==="bow"||n==="crossbow"||'
         'n==="milk_bucket"||n==="potion"||n==="honey_bottle"||'
         '(!n.endsWith("_bucket")&&!!this.bot.registry.foodsByName?.[n]))}'
-        'updatePlaceInteract(m){if(this.usingConsumable())return;'
+        'updatePlaceInteract(m){if(this.usingContinuousItem())return;'
         'if(m&&shouldOpenBlockGuiInsteadOfPlacePackets')
-    source=source.replace(end,'this.startUsingItem(x,m)}this.usingConsumable()||possiblyPlaceOffhand()')
+    source=source.replace(end,'this.startUsingItem(x,m)}this.usingContinuousItem()||possiblyPlaceOffhand()')
     # A throwing play listener otherwise breaks the deserializer's data callback
     # and can leave the entire entity bundle queued. Preserve lifecycle errors.
     start='let emitPacket=m=>{this.emit("packet",m.data,m.metadata,m.buffer,m.fullBuffer),'
