@@ -134,7 +134,50 @@
         model.position.y=chest ? .265 : .14;
         return model;
     }
+    // The server can retain a stale yaw at rest. The model's long axis is +X.
+    // Keep the nearest of the two equivalent headings so cargo never flips.
+    function railPose(shape,x,z,previous) {
+        var yaw,tilt=0;
+        switch (shape) {
+            case 'east_west': yaw=0;break;
+            case 'north_south': yaw=Math.PI/2;break;
+            case 'ascending_east': case 'ascending_west':
+                yaw=0;tilt=shape==='ascending_east'?Math.PI/4:-Math.PI/4;break;
+            case 'ascending_north': case 'ascending_south':
+                yaw=Math.PI/2;tilt=shape==='ascending_north'?Math.PI/4:-Math.PI/4;break;
+            case 'south_east': case 'south_west': case 'north_east': case 'north_west':
+                // Interpolate the tangent from one edge of the bend to the other.
+                var east=shape.endsWith('east'),south=shape.startsWith('south');
+                var t=Math.max(0,Math.min(1,.5+(east?x:1-x)-(south?z:1-z)));
+                yaw=(east===south?1:-1)*(1-t)*Math.PI/2;break;
+            default: return null;
+        }
+        var turns=Math.round((previous-yaw)/Math.PI);
+        return {yaw:yaw+turns*Math.PI,tilt:turns%2?-tilt:tilt};
+    }
+    function alignCart(bot,manager,root,mesh,saved,now) {
+        var entity=bot?.entities?.[root.originalEntity?.id];
+        if (!entity?.position || !mesh?.rotation || !root.rotation) return;
+        var pos=manager.worldRenderer?.sceneOrigin?.getWorldPosition(root) || entity.position;
+        var x=Math.floor(pos.x),y=Math.floor(pos.y),z=Math.floor(pos.z);
+        if (saved.x!==x || saved.z!==z || saved.y!==y || now>=saved.next) {
+            var at=entity.position.clone().set(x,y,z);
+            var block=bot.blockAt(at,false);
+            if (!block?.name?.endsWith('rail')) block=bot.blockAt(at.offset(0,-1,0),false);
+            saved.shape=block?.name?.endsWith('rail')?block.getProperties().shape:null;
+            saved.x=x;saved.y=y;saved.z=z;saved.next=now+250;
+        }
+        var pose=railPose(saved.shape,pos.x-x,pos.z-z,saved.yaw??root.rotation.y);
+        if (!pose && saved.yaw==null) return;
+        saved.yaw=pose?.yaw;
+        var yaw=pose?pose.yaw-root.rotation.y:0,tilt=pose?pose.tilt:0;
+        if (mesh.rotation.y!==yaw || mesh.rotation.z!==tilt) {
+            mesh.rotation.y=yaw;mesh.rotation.z=tilt;
+            mesh.updateMatrix?.();
+        }
+    }
     function createController(win) {
+        var tracks=new WeakMap();
         var drops=new Map(), hands=new Map(), carts=new Map(), cargo=new Map();
         function releaseDrop(id, saved) {
             restore(saved);
@@ -160,6 +203,11 @@
             Object.keys(entities).forEach(function (id) {
                 var root=entities[id];
                 var kind=root?.realName;
+                if (kind?.endsWith('minecart')) {
+                    var track=tracks.get(root);
+                    if (!track) { track={};tracks.set(root,track); }
+                    alignCart(win?.bot,manager,root,itemMesh(root),track,now);
+                }
                 if (win?.THREE && (kind==='chest_minecart' || kind==='hopper_minecart')) {
                     var parent=itemMesh(root);
                     if (!parent || carts.has(id)) return;
@@ -270,6 +318,6 @@
             stopped=true;win.clearInterval(timer);detach();controller.dispose();
         }};
     }
-    return {isServerItem:isServerItem,isRod:isRod,applyRodDisplay:applyRodDisplay,
+    return {isServerItem:isServerItem,isRod:isRod,applyRodDisplay:applyRodDisplay,railPose:railPose,
         createController:createController,install:install};
 });

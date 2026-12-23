@@ -24,7 +24,7 @@ if count != 1:
 html = html.replace("An unexpected error occurred", "Произошла непредвиденная ошибка")
 bootstrap = [
     ("logixy-proxy", 3), ("logixy-audio", 1), ("logixy-diagnostics", 4),
-    ("logixy-block-sounds", 3), ("logixy-entities", 7), ("logixy-item-visuals", 5), ("logixy-account", 2),
+    ("logixy-block-sounds", 3), ("logixy-entities", 7), ("logixy-item-visuals", 6), ("logixy-account", 2),
     ("logixy-bed", 1), ("logixy-potions", 2), ("logixy-world-events", 7),
     ("logixy-connection", 3),
 ]

@@ -3,6 +3,32 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const visuals = require('../../site/logixy-item-visuals')
 
+test('cart follows all four bends continuously and exits aligned to a straight', () => {
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const shape = (sz > 0 ? 'south' : 'north') + (sx > 0 ? '_east' : '_west')
+    let heading = sz * Math.PI / 2
+    for (let i = 0; i <= 10; i++) {
+      const { yaw } = visuals.railPose(shape, 0.5 + sx * i / 20, 0.5 + sz * (10 - i) / 20, heading)
+      assert.ok(Math.abs(yaw - heading) <= Math.PI / 20 + 1e-8)
+      if (i === 5) assert.ok(Math.abs(Math.tan(yaw) - sx * sz) < 1e-8)
+      heading = yaw
+    }
+    assert.ok(Math.abs(visuals.railPose('east_west', 0, 0, heading).yaw - heading) < 1e-8)
+  }
+})
+
+test('cart slope rises in the same world direction even with reversed yaw', () => {
+  for (const direction of ['east', 'west', 'north', 'south']) {
+    for (const previous of [0, Math.PI]) {
+      const { yaw, tilt } = visuals.railPose('ascending_' + direction, 0.5, 0.5, previous)
+      const along = ['east', 'west'].includes(direction) ? Math.cos(yaw) : -Math.sin(yaw)
+      const rise = ['east', 'south'].includes(direction) ? 1 : -1
+      assert.ok(Math.abs(along * Math.tan(tilt) - rise) < 1e-8)
+    }
+  }
+  assert.equal(visuals.railPose(null, 0, 0, 0), null)
+})
+
 function vec (x = 0, y = 0, z = 0) {
   return { x, y, z, clone () { return vec(this.x, this.y, this.z) },
     set (x, y, z, order) { Object.assign(this, { x, y, z }); if (order) this.order = order; return this } }
