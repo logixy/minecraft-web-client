@@ -9,6 +9,27 @@ const guard = execFileSync('python3', ['-c',
   'import runpy,sys;print(runpy.run_path(sys.argv[1])["GUARD"])', patch], { encoding: 'utf8' })
 const canUse = vm.runInNewContext(`(function (m) { ${guard} return true })`)
 
+test('close bow targets do not swallow trades, riding or main-hand use', () => {
+  const target = execFileSync('python3', ['-c',
+    'import runpy,sys;print(runpy.run_path(sys.argv[1])["TARGET"])', patch], { encoding: 'utf8' })
+  const mouse = vm.runInNewContext(`({${target}})`, { et: { isItemActivatable: () => true } })
+  const bow = { name: 'bow' }
+  const slots = []
+  mouse.bot = { version: '26.1', heldItem: bow, inventory: { slots }, registry: { entitiesByName: {} } }
+  const draws = []
+  mouse.startUsingItem = (item, offhand) => draws.push([item, offhand])
+  const pig = { name: 'pig', type: 'animal' }
+  assert.equal(mouse.bowAtEntity({ name: 'villager', type: 'passive' }), false)
+  assert.equal(mouse.bowAtEntity({ ...pig, equipment: { 7: { name: 'saddle' } } }), false)
+  assert.equal(mouse.bowAtEntity(pig), true)
+  slots[45] = bow
+  mouse.bot.heldItem = { name: 'shield' }
+  assert.equal(mouse.bowAtEntity(pig), false)
+  mouse.bot.heldItem = { name: 'arrow' }
+  assert.equal(mouse.bowAtEntity({ name: 'zombie', type: 'hostile' }), true)
+  assert.deepEqual(draws, [[bow, false], [bow, true]])
+})
+
 test('a bow needs a live arrow stack, including the offhand and last inventory slots', () => {
   const slots = []
   const bot = { version: '26.1', inventory: { slots }, game: { gameMode: 'survival' } }
