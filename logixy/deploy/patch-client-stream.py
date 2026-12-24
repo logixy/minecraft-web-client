@@ -29,11 +29,9 @@ def generate(root, name):
          'm.ingestColumn=function(m,x,C){'+FAST+'var S=alignSection(m)'),
         ('for(var ea=new Uint8Array(4096),eo=0;eo<16;eo++){en.y=er+eo;',
          'var ea=new Uint8Array(4096);if(!logixyLight(ea,eb,er))for(var eo=0;eo<16;eo++){en.y=er+eo;'),
-        ('B.length>0&&performance.now()-m>=6)return x=setTimeout(addPendingColumns,0)',
-         'B.length>0&&performance.now()-m>=3)return x=setTimeout(addPendingColumns,0)'),
     ]:
         if source.count(old)!=1:
-            raise ValueError('Unexpected light cache or column queue: '+old)
+            raise ValueError('Unexpected light cache: '+old)
         source=source.replace(old,new)
     data=source.encode()
     path='./static/js/918.logixy-stream-'+sha256(data).hexdigest()[:12]+'.js'
