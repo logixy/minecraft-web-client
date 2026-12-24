@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Adapt the pinned s3 client without changing any s3 deployment."""
+import base64
 import hashlib
 import json
 import pathlib
@@ -68,6 +69,8 @@ mouse_chunk = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-
 mouse_chunk = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-enchants.py")))["generate"](
     root, mouse_chunk)
 mouse_chunk = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-raiders.py")))["generate"](
+    root, mouse_chunk)
+mouse_chunk = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-stream.py")))["generate"](
     root, mouse_chunk)
 # Ctrl+W can close the tab before Firefox delivers the movement event.
 # Provide a modifier-free alternative through the native binding resolver.
@@ -202,6 +205,12 @@ html = re.sub(
 )
 block = '<!-- LOGIXY_BOOTSTRAP_START -->\n<link rel="preload" as="script" href="' + main_source + '">\n'
 block += "\n".join(f'<script src="./{name}.js?v={version}"></script>' for name, version in bootstrap)
+ru_font = base64.b64encode(pathlib.Path(__file__).with_name("logixy-ru.woff2").read_bytes()).decode()
+block += '\n<style>' + ''.join(
+    f'@font-face{{font-family:{family};src:url(data:font/woff2;base64,{ru_font}) format("woff2");'
+    'unicode-range:U+0401,U+0410-044F,U+0451;font-display:swap}'
+    for family in ('minecraft', 'mojangles')
+) + '</style>'
 block += '\n<script src="./sounds.js?v=logixy26-1"></script>\n<!-- LOGIXY_BOOTSTRAP_END -->'
 html = html.replace("<head>", "<head>" + block, 1)
 html = re.sub(r'<script src="\./b24mc-app\.js[^"]*"></script>', '', html)
