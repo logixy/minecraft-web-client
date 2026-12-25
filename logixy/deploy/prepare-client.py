@@ -192,6 +192,8 @@ if source.count(sprint) != 1:
 data = source.replace(sprint, 'sprint:[["ControlLeft","KeyR"],"Left Stick"]').encode()
 main_source = './static/js/index.logixy-sprint-' + hashlib.sha256(data).hexdigest()[:12] + '.js'
 (root / main_source).write_bytes(data)
+main_source, mouse_chunk = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-horse.py")))["generate"](
+    root, main_source, mouse_chunk)
 native_main = '<script defer src="' + main_source + '"></script>'
 main = re.search(r'<script defer src="\./static/js/index\.[^"]+\.js"></script>', html)
 if main:
