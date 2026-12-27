@@ -4,6 +4,32 @@ import re
 
 
 POSE = '''
+function logixySwimArmor(root){
+    const active=root.userData.logixySwimming;
+    if(!active&&!root.userData.logixySwimArmor)return;
+    // Armor meshes are siblings of the skin. Keep them there so equipment
+    // changes can still find and remove them while the player is swimming.
+    const model=root.children.find(c=>c.getObjectByName("skin"));
+    if(!model)return;
+    const skin=root.playerObject.skin;
+    for(const mesh of root.children){
+        if(!mesh.name.startsWith("geometry_armor_"))continue;
+        mesh.position.copy(model.position);
+        mesh.rotation.x=model.rotation.x;
+        // The skin has a half-turn around Y relative to the armor rig.
+        // Match limbs by pivot side, including dyed leather overlays.
+        for(const bone of mesh.children[0].children){
+            const name=bone.name;
+            if(name==="bone_body")continue;
+            const side=bone.position.x<0?"left":"right";
+            const part=name==="bone_head"?skin.head:
+                name.endsWith("arm")?skin[side+"Arm"]:
+                name.endsWith("leg")?skin[side+"Leg"]:null;
+            if(part)bone.rotation.x=-part.rotation.x;
+        }
+    }
+    root.userData.logixySwimArmor=!!active;
+}
 function logixySwim(root,active,pitch){
     if(!active&&!root.userData.logixySwimming)return;
     const model=root.children.find(c=>c.getObjectByName("skin"));
@@ -47,7 +73,9 @@ def render(text, worker):
     text = once(text, marker, POSE+marker)
     root, pitch, mounted = ('e', 't', 'n') if worker else ('C', 'S', 'B')
     anchor = 'this.syncArmorPositions(e)}resolvePassengerEntity(' if worker else 'this.syncArmorPositions(C)}},m.resolvePassengerEntity='
-    return once(text, anchor, f'logixySwim({root},!{mounted}&&this.worldRenderer.playerStateReactive.eyeHeight===.4,{pitch}.pitch);'+anchor)
+    sync = f'this.syncArmorPositions({root})'
+    return once(text, anchor, f'logixySwim({root},!{mounted}&&this.worldRenderer.playerStateReactive.eyeHeight===.4,{pitch}.pitch);'+
+                anchor.replace(sync, sync+f';logixySwimArmor({root})'))
 
 
 def generate(root, main, shared):
