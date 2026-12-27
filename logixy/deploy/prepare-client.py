@@ -202,6 +202,8 @@ main_source, mouse_chunk = runpy.run_path(str(pathlib.Path(__file__).with_name("
     root, main_source, mouse_chunk)
 main_source, mouse_chunk = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-maps.py")))["generate"](
     root, main_source, mouse_chunk)
+mouse_chunk = runpy.run_path(str(pathlib.Path(__file__).with_name("patch-client-shield.py")))["generate"](
+    root, mouse_chunk)
 native_main = '<script defer src="' + main_source + '"></script>'
 main = re.search(r'<script defer src="\./static/js/index\.[^"]+\.js"></script>', html)
 if main:
