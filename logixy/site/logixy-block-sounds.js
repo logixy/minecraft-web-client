@@ -42,12 +42,13 @@
         var cancel=timing.clearTimeout || win.clearTimeout.bind(win);
         var active=null, closed=false, map=null, observation=null, generation=0;
         var requested=new Map(), tasks=new Set(), loads=new Map(), listeners=[];
-        var clicks=new Map(), client=bot._client, drops=[];
+        var clicks=new Map(), client=bot._client, drops=[], placements=[], prediction=null;
+        var faces=[[0,-1,0],[0,1,0],[0,0,-1],[0,0,1],[-1,0,0],[1,0,0]];
         function system() {
             return win.appViewer && win.appViewer.backend && win.appViewer.backend.soundSystem;
         }
         function remember(name) {
-            if (typeof name!=='string' || !/\.(break|hit|open|close|pickup|drop_contents)$/.test(name)) return;
+            if (typeof name!=='string' || !/\.(break|hit|place|open|close|pickup|drop_contents)$/.test(name)) return;
             // Conservatively suppress equal native/server requests even if another block
             // of the same material made them. No coordinates or chat leave this closure.
             if (requested.size>=64) requested.clear();
@@ -120,7 +121,7 @@
                     }
                     return result;
                 }).catch(function () {}); // Missing/blocked audio must never interrupt mining.
-            },80);
+            },name.endsWith('.place')?20:80);
             tasks.add(id);
             return id;
         }
@@ -158,6 +159,53 @@
             if (name!=='block_place' || !packet?.location) return;
             if (clicks.size>=16) clicks.delete(clicks.keys().next().value);
             clicks.set(positionKey(packet.location),now());
+            var item=packet.hand===1?bot.inventory?.slots?.[45]:bot.heldItem;
+            var face=faces[packet.direction], p=packet.location;
+            if (!face || !item || !bot.registry?.blocksByName?.[item.name]) return;
+            var target={x:p.x+face[0],y:p.y+face[1],z:p.z+face[2]};
+            var predicted=packet.hand!==1 && prediction && samePosition(prediction.base,p) &&
+                samePosition(prediction.target,target) && now()-prediction.time<100;
+            if (predicted) prediction=null;
+            if (placements.length>=16) placements.shift();
+            placements.push({base:p,target:target,name:item.name,time:now(),predicted:!!predicted});
+        }
+        function predictedPlacement(block, face) {
+            // The mouse plugin predicts BEFORE writing block_place. Its subsequent
+            // server update can therefore have identical old and new states.
+            var p=block?.position;
+            if (p && face) prediction={base:p,time:now(),target:{x:p.x+face.x,y:p.y+face.y,z:p.z+face.z}};
+        }
+        function placementSound(name) {
+            var group='stone';
+            if (/glass/.test(name)) group='glass';
+            else if (/_bed$|_carpet$/.test(name)) group='wool';
+            else if (/^cherry_/.test(name)) group='cherry_wood';
+            else if (/^(crimson|warped)_/.test(name)) group='nether_wood';
+            else if (/^bamboo_/.test(name)) group='bamboo_wood';
+            else if (/copper/.test(name)) group='copper';
+            else if (/^iron_/.test(name)) group='metal';
+            else if (bot.registry.blocksByName[name]?.material==='mineable/axe' || /torch$/.test(name)) group='wood';
+            return map?.getBlockSound?.(name,'place','block.'+group+'.place');
+        }
+        function placed(before, after) {
+            if (!placements.length || !after?.position || !before) return;
+            var p=after.position, t=now();
+            while (placements.length && t-placements[0].time>2000) placements.shift();
+            for (var i=0;i<placements.length;i++) {
+                var request=placements[i], adjacent=samePosition(p,request.target);
+                if (!adjacent && !samePosition(p,request.base)) continue;
+                if (after.name.replace(/(^|_)wall_(torch|sign|banner|hanging_sign)$/,'$1$2')!==request.name) continue;
+                if (before.name===after.name && !(adjacent && request.predicted)) {
+                    if (!after.name.endsWith('_slab') || before.getProperties?.().type==='double' ||
+                        after.getProperties?.().type!=='double') continue;
+                }
+                // Consume once: Paper may acknowledge both hands and send a
+                // further chunk update for the same block (or the other door half).
+                placements.splice(i,1);
+                var sound=placementSound(after.name);
+                if (sound) schedule({position:{x:p.x+.5,y:p.y+.5,z:p.z+.5},pitch:.8},sound,1,t-80,true);
+                return;
+            }
         }
         function doorChanged(before, after) {
             if (!clicks.size || !after?.position || before?.name!==after.name ||
@@ -221,6 +269,8 @@
             tasks.forEach(cancel);
             tasks.clear();
             clicks.clear();
+            placements.length=0;
+            prediction=null;
             drops.length=0;
             requested.clear();
             refresh();
@@ -241,6 +291,8 @@
         listen('playerCollect',collected);
         listen('entitySpawn',spawned);
         listen('blockUpdate',doorChanged);
+        listen('mouseBlockPlaced',predictedPlacement);
+        listen('blockUpdate',placed);
         listen('startDigging',start);
         listen('blockBreakProgressStage',progress);
         listen('diggingCompleted',complete);

@@ -46,6 +46,46 @@ function setup() {
   return { win, bot, hook, block, air, requests, played, tick, intervals }
 }
 
+test('predicted placement waits for confirmation and repeated server echoes play once', async () => {
+  const s = setup(), pos = s.block.position
+  const base = { position: { ...pos, y: pos.y - 1 } }
+  s.bot.registry = { blocksByName: { stone: {} } }
+  s.bot.heldItem = { name: 'stone' }
+  s.win.soundMap.getBlockSound = (name, action) => `block.${name}.${action}`
+  s.bot.emit('blockUpdate', s.air, s.block)
+  s.bot.emit('mouseBlockPlaced', base, { x: 0, y: 1, z: 0 })
+  s.bot._client.emit('writePacket', 'block_place', { location: base.position, direction: 1, hand: 0 })
+  await s.tick()
+  assert.equal(s.played.length, 0)
+  for (let i = 0; i < 3; i++) s.bot.emit('blockUpdate', s.block, s.block)
+  await s.tick()
+  assert.deepEqual(s.requests, [{ name: 'block.stone.place', volume: 1 }])
+})
+
+test('offhand uses the placed material; denied, unrelated and server-sounded placements stay silent', async () => {
+  const s = setup(), packet = { location: { ...s.block.position, x: 9 }, direction: 5, hand: 1 }
+  const wood = { ...s.block, name: 'oak_slab' }
+  s.bot.registry = { blocksByName: { oak_slab: { material: 'mineable/axe' } } }
+  s.bot.inventory = { slots: { 45: wood } }
+  s.win.soundMap.getBlockSound = (name, action, fallback) => fallback
+  s.bot._client.emit('writePacket', 'block_place', packet)
+  s.bot.emit('blockUpdate', wood, s.air)
+  s.bot.emit('blockUpdate', s.air, s.block)
+  await s.tick(2100)
+  s.bot.emit('blockUpdate', s.air, wood)
+  await s.tick()
+  assert.equal(s.played.length, 0)
+  s.bot._client.emit('writePacket', 'block_place', packet)
+  s.bot.emit('blockUpdate', s.air, wood)
+  await s.tick()
+  assert.equal(s.played[0].url, 'test:block.wood.place')
+  s.bot._client.emit('writePacket', 'block_place', packet)
+  s.bot.emit('blockUpdate', s.air, wood)
+  await s.win.soundMap.getSoundUrl('block.wood.place', 1)
+  await s.tick()
+  assert.equal(s.played.length, 1)
+})
+
 test('only local item pickup plays pop; server audio wins and orbs are excluded', async () => {
   const s=setup(), player=s.bot.entity={id:1,position:s.block.position}, item={name:'item'}
   s.bot.emit('playerCollect',{...player,id:2},item)
