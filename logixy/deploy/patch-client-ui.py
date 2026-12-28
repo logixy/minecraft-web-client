@@ -5,8 +5,8 @@ import sys
 from pathlib import Path
 
 
-ORIGINAL_NAME = "index.434095cb.js"
-ORIGINAL_SHA256 = "267234d10769fe53bc2f40860f0dd725690d681a33f530a39a5d0144094a33c3"
+ORIGINAL_NAME = "index.37cb0454.js"
+ORIGINAL_SHA256 = "7a31afa16936b2cd4618383288d343ebc384b6b62187889b13ef14a978d60094"
 GAME_EFFECT = 'function(){var onGame=function(){return s(bot.game.gameMode)};return bot.on("game",onGame),function(){bot.off("game",onGame)}}'
 HELD_EFFECT = 'function(){var e=new AbortController,heldItemChanged=function(){if(!(null==(e=bot.inventory.slots)?void 0:e[bot.quickBarSlot+36]))return void r("");var e,t,n=bot.inventory.slots[bot.quickBarSlot+36],a=n.nbt?JSON.stringify(n.nbt):"";r("".concat(n.name,"_split_").concat(n.type,"_split_").concat(n.metadata,"_split_").concat(a,"_split_").concat(JSON.stringify(null!=(t=n.components)?t:[])))};heldItemChanged(),bot.on("heldItemChanged",heldItemChanged),document.addEventListener("wheel",function(e){if((0,g.Ee)()){e.preventDefault();var t=((bot.quickBarSlot+Math.sign(e.deltaY))%9+9)%9;t!==bot.quickBarSlot&&bot.setQuickBarSlot(t)}},{passive:!1,signal:e.signal}),document.addEventListener("keydown",function(e){if((0,g.Ee)()){var t,n,r=+(null!=(n=null==(t=/Digit(\\d)/.exec(e.code))?void 0:t[1])?n:-1);if(!(r<1)&&!(r>9)){var a=r-1;a!==bot.quickBarSlot&&bot.setQuickBarSlot(a)}}},{passive:!1,signal:e.signal});var refresh=function(){(0,y.g4)(),l(function(e){return e+1})};return appViewer.resourcesManager.on("assetsTexturesUpdated",refresh),appViewer.resourcesManager.on("assetsInventoryReady",refresh),function(){e.abort(),bot.off("heldItemChanged",heldItemChanged),appViewer.resourcesManager.off("assetsTexturesUpdated",refresh),appViewer.resourcesManager.off("assetsInventoryReady",refresh)}}'
 

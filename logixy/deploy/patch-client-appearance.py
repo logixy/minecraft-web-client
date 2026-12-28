@@ -78,7 +78,46 @@ def main(source):
 
 
 MOB_EFFECTS = '''
+let logixyHeartMaterial;
+function logixyHearts(root,start){
+    const data=root.userData,t=(Date.now()-start)/850;
+    let group=data.logixyHearts;
+    if(t>=1||t<0){
+        if(group)root.remove(group);
+        delete data.logixyHearts;
+        delete data.logixyLoveAt;
+        return;
+    }
+    if(!group){
+        if(!logixyHeartMaterial){
+            const canvas=typeof OffscreenCanvas!=="undefined"?new OffscreenCanvas(11,10):document.createElement("canvas");
+            canvas.width=11;canvas.height=10;
+            const ctx=canvas.getContext("2d");
+            if(!ctx)return;
+            const rows=["..###.###..",".#rrr#rrr#.","#rwwrrrrrr#","#rwrrrrrrr#","#rrrrrrrrr#",".#rrrrrrr#.","..#rrrrr#..","...#rrr#...","....#r#....",".....#....."];
+            rows.forEach((row,y)=>[...row].forEach((v,x)=>{
+                if(v===".")return;
+                ctx.fillStyle=v==="#"?"#86112f":v==="w"?"#ffe2dc":"#ff2343";
+                ctx.fillRect(x,y,1,1);
+            }));
+            const map=new FX.CanvasTexture(canvas);
+            map.colorSpace="srgb";map.magFilter=map.minFilter=1003;map.generateMipmaps=false;
+            logixyHeartMaterial=new FX.SpriteMaterial({map,alphaTest:.5,toneMapped:false});
+        }
+        group=data.logixyHearts=new FX.Group();
+        for(let i=0;i<7;i++)group.add(new FX.Sprite(logixyHeartMaterial));
+        root.add(group);
+    }
+    const e=root.originalEntity,h=e?.height||1,w=Math.max(.45,e?.width||.6);
+    group.children.forEach((p,i)=>{
+        const angle=i*2.4,r=w*(.28+.18*(i%3)+.16*t);
+        p.position.set(Math.sin(angle)*r,h+.08+(i%4)*.12+.72*t,Math.cos(angle)*r);
+        p.scale.setScalar(.24*Math.min(1,.35+8*t,4*(1-t)));
+    });
+}
 function logixyBurning(root,entity){
+    if(entity.logixyLoveAt&&Date.now()-entity.logixyLoveAt<850)
+        root.userData.logixyLoveAt=entity.logixyLoveAt;
     const flags=entity.metadata?.[0];
     if(typeof flags!=="number")return;
     root.userData.logixyBurning=!!(flags&1);
@@ -100,6 +139,7 @@ function logixyDeath(root){
 }
 function logixyEffects(root,world){
     const data=root.userData,death=data.logixyDeath;
+    if(data.logixyLoveAt)logixyHearts(root,data.logixyLoveAt);
     if(!death&&!data.logixyBurning)return;
     const entity=root.originalEntity,w=Math.max(.35,entity.width||.6),h=Math.max(.4,entity.height||1);
     const now=performance.now();
@@ -166,6 +206,81 @@ function logixyEffects(root,world){
 
 
 def render(source, worker):
+    # The 50ms timer often fires just before the fixed-step boundary.
+    # Carry the negative remainder forward so early ticks never accumulate.
+    source = once(source, 'tu>=eG&&(tickPhysics(m)',
+        'tu>=eG-Math.min(.004,eG*.08)&&(tickPhysics(m)')
+    # XR camera offsets must never mutate the player's physics vector.
+    source = once(source, 'this.renderer.xr.isPresenting&&(m.y-=this.camera.position.y)',
+        'this.renderer.xr.isPresenting&&(m={x:m.x,y:m.y-this.camera.position.y,z:m.z})')
+    worker = once(worker, 'this.renderer.xr.isPresenting&&(t.y-=this.camera.position.y)',
+        'this.renderer.xr.isPresenting&&(t={x:t.x,y:t.y-this.camera.position.y,z:t.z})')
+    # The browser opens merchant containers directly (also on touch), without
+    # bot.openVillager. Keep the server offers with the matching window.
+    offers = '''function logixyOffers(packet){
+        const w=m.currentWindow;
+        if(!w||packet.windowId!==w.id||w.type!=="minecraft:merchant")return;
+        w.logixyOffers=packet.trades.map(t=>{
+            const first=eo.fromNotch(t.inputItem1);
+            const demand=Math.max(0,Math.floor(first.count*t.demand*t.priceMultiplier));
+            first.count=Math.max(1,Math.min(first.stackSize,first.count+demand+t.specialPrice));
+            return {inputItem1:first,inputItem2:t.inputItem2?eo.fromNotch(t.inputItem2):null,
+                outputItem:eo.fromNotch(t.outputItem),uses:t.nbTradeUses,maxUses:t.maximumNbTradeUses,
+                disabled:t.tradeDisabled||t.nbTradeUses>=t.maximumNbTradeUses};
+        });
+        m.emit("logixyOffers",w);
+    }'''
+    source = once(source, 'function prepareWindow(x){', offers+'m._client.on("trade_list",logixyOffers);function prepareWindow(x){')
+    source = once(source, 'eO="villager"===eh,', 'eO="villager"===ex.name,')
+    source = once(source, 'heldItem:ec(S.selectedItem)};return Object.keys(em)',
+        '''heldItem:ec(S.selectedItem)};
+        if(S.logixyOffers)$.trades=S.logixyOffers.map(t=>({...t,inputItem1:ec(t.inputItem1),
+            inputItem2:ec(t.inputItem2),outputItem:ec(t.outputItem)}));
+        return Object.keys(em)''')
+    for action in ('on','off'):
+        hook='m.'+action+'("windowOpen",onWindowOpenInternal)'
+        source = once(source, hook, hook+',!eu&&m.'+action+'("logixyOffers",scheduleSlotUpdate)')
+    # Select an offer only. The player takes the result from the normal output slot.
+    source = once(source, 'if(Q=!1,!(m.trade&&isVillagerWindow(B)))',
+        '''if(B.logixyOffers){
+            const index=x.tradeIndex,offer=B.logixyOffers[index];
+            if(Number.isInteger(index)&&offer&&!offer.disabled&&B.id===x.logixyWindowId){
+                m._client.write("select_trade",{slot:index});
+            }
+            return[2];
+        }
+        if(Q=!1,!(m.trade&&isVillagerWindow(B)))''')
+    source = once(source, 'ei(),ea({type:"trade",tradeIndex:C})',
+        'if(!x.disabled){ei();ea({type:"trade",tradeIndex:C,logixyWindowId:m.windowId})}')
+    source = once(source, 'TradeRow,{trade:m,index:x,selected:et===x',
+        'TradeRow,{trade:m,windowId:windowId,index:x,selected:et===x')
+    source = once(source, 'function VillagerTradeList(){var m,x=(0,Q.p)().windowState,',
+        'function VillagerTradeList(){var m,x=(0,Q.p)().windowState,windowId=x?.windowId,')
+    source = once(source, 'else if("minecraft:merchant"===x.type){let S=[];',
+        'else if("minecraft:merchant"===x.type&&x.selectedTrade){let S=[];')
+    # The 512x256 merchant atlas at width 276 has auto height 138.
+    # Keep object-fit:none and expose the full 276x166 top-left crop.
+    source=once(source,'ep={display:"block",width:ef,imageRendering:',
+        'ep={display:"block",width:ef,height:ei.name==="villager"?em:void 0,imageRendering:')
+    # villager2.png: offers x=5..92, y=18..157; scrollbar x=94..99.
+    # Inset seven 19px rows inside the 140px panel. Leave space for count shadows.
+    start=source.index('function TradeRow(m){')
+    end=source.index('},93545:function',start)
+    rows=source[start:end]
+    for old,new in [
+        ('left:4*C,top:18*C,width:100*C,maxHeight:130*C,overflowY:"auto",display:"flex",flexDirection:"column",gap:C,scrollbarWidth:"thin"',
+         'left:5*C,top:21*C,width:95*C,height:133*C,boxSizing:"border-box",margin:0,padding:0,overflowY:"auto",overflowX:"hidden",overscrollBehavior:"contain",touchAction:"pan-y",scrollbarWidth:"thin",scrollbarColor:"#bcbcbc #555",scrollSnapType:"y mandatory"'),
+        ('display:"flex",alignItems:"center",gap:2*er,padding:"".concat(2*er,"px")',
+         'display:"grid",alignItems:"center",justifyItems:"center",gridTemplateColumns:"22% 22% 12% 22% 22%",gridTemplateRows:"minmax(0,1fr)",height:19*er,margin:0,maxWidth:88*er,scrollSnapAlign:"start",padding:0'),
+        ('ec=16*er;', 'ec=15*er;'),
+        ('color:"#aaaaaa",fontSize:8*er','gridColumn:3,color:x.disabled?"#ff7777":"#eeeeee",fontSize:8*er,lineHeight:1'),
+        ('marginLeft:"auto",fontSize:6*er','fontFamily:"monospace",fontSize:5*er,lineHeight:1'),
+    ]:
+        rows=once(rows,old,new)
+    source=source[:start]+rows+source[end:]
+    # Classic broadcasts status 18 when an animal enters love mode or breeds.
+    hook = '31===x.entityStatus&&isFishingBobberEntity(C)'
+    source = once(source, hook, 'if(x.entityStatus===18&&C.position){C.logixyLoveAt=Date.now();m.emit("entityUpdate",C)}'+hook)
     source = once(source, 'function metadataAsArray(m){',
                   'const FX=C(92191);'+MOB_EFFECTS+'function metadataAsArray(m){')
     worker = once(worker, 'function sMe(r){',
@@ -237,8 +352,8 @@ def render(source, worker):
     }'''
     source = once(source, 'function addArmorModel(m,x,C,S){', dye+'function addArmorModel(m,x,C,S){')
     worker = once(worker, 'function y6(r,e,t,n,i=1,s=!1){', dye+'function y6(r,e,t,n,i=1,s=!1){')
-    source = once(source, 'eC?ey.color.setRGB((eC>>16&255)/255,(eC>>8&255)/255,(255&eC)/255):ey.color.setHex(0xb56d51)',
-                  'ey.color.setHex(logixyDye(S,eC))')
+    source = once(source, 'ek?ey.color.setRGB((ek>>16&255)/255,(ek>>8&255)/255,(255&ek)/255):ey.color.setHex(0xb56d51)',
+                  'ey.color.setHex(logixyDye(S,ek))')
     worker = once(worker, 'if(v){let y=v>>16&255,b=v>>8&255,_=v&255;g.color.setRGB(y/255,b/255,_/255)}else g.color.setHex(11890001);',
                   'g.color.setHex(logixyDye(n,v));')
     source = once(source, 'var ed=Q[0];if(!ec)', 'var ed=Q[0];if(ed!=="leather")x.children.find(o=>o.name==="geometry_armor_"+C+"_overlay")?.removeFromParent();if(!ec)')

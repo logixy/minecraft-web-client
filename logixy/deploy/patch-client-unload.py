@@ -49,8 +49,8 @@ def generate(root, name):
         ('C.emit("chunkPosUpdate",{pos:m}),ea=[],eo=',
          'var paced=!x&&Math.abs(O-et)<=1&&Math.abs(Q-ei)<=1;'
          'if(!paced)C.logixyCancelUnloads();C.emit("chunkPosUpdate",{pos:m}),ea=[],eo='),
-        ('eS=eC.value,C.unloadChunk(eS)',
-         'eS=eC.value, paced?C.logixyQueueUnload(eS):C.unloadChunk(eS)'),
+        ('eS=ek.value,C.unloadChunk(eS)',
+         'eS=ek.value, paced?C.logixyQueueUnload(eS):C.unloadChunk(eS)'),
         ('C.dropServerUnloadedColumns(!x),C.recenter',
          'C.dropServerUnloadedColumns(!x,paced),C.recenter'),
         ('m&&this.chunkDistanceFromPlayer(er,ea)<=en||this.unloadChunk({x:er,z:ea})',

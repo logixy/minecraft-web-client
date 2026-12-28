@@ -106,14 +106,14 @@ test('CLI rejects a fixture even when both exact effect patterns are present',()
         const scripts=path.join(dir,'static/js');
         fs.mkdirSync(scripts,{recursive:true});
         const source=patches.map(pair=>pair[0]).join('');
-        const original=path.join(scripts,'index.434095cb.js');
+        const original=path.join(scripts,'index.37cb0454.js');
         fs.writeFileSync(original,source);
         const result=spawnSync('python3',[helper,dir],{encoding:'utf8'});
         assert.notEqual(result.status,0);
         assert.equal(result.stdout,'');
         assert.match(result.stderr,/Unexpected original client SHA-256/);
         assert.equal(fs.readFileSync(original,'utf8'),source);
-        assert.deepEqual(fs.readdirSync(scripts),['index.434095cb.js']);
+        assert.deepEqual(fs.readdirSync(scripts),['index.37cb0454.js']);
     } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 });
 
@@ -128,7 +128,7 @@ test('pinned original generates deterministic output without modifying original'
     try {
         const scripts=path.join(dir,'static/js');
         fs.mkdirSync(scripts,{recursive:true});
-        const original=path.join(scripts,'index.434095cb.js');
+        const original=path.join(scripts,'index.37cb0454.js');
         fs.writeFileSync(original,raw);
         const run=()=>spawnSync('python3',[helper,dir],{encoding:'utf8'});
         const first=run(),second=run();

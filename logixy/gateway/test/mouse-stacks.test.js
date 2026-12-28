@@ -19,7 +19,7 @@ const parser=mc.createDeserializer({state:mc.states.PLAY,isServer:true,version:'
 function native(options={}) {
     const raw=fs.readFileSync(bundle),chunks=[];
     assert.equal(createHash('sha256').update(raw).digest('hex'),
-        'c3defe6da01d642de265b767aac115202bf06f238328599e30dd8f61944b95de');
+        'ab89e725c0bb7c214c3545ada626778215ffeb037a0946036a3f2cd2af8f00d0');
     const context={self:{webpackChunkminecraft_web_client:chunks},
         setTimeout,clearTimeout,queueMicrotask,console};
     vm.runInNewContext(raw.toString(),context);
@@ -44,14 +44,14 @@ function native(options={}) {
         48049:require('node:assert'),72100:require('node:events'),
         80888:require('prismarine-nbt'),38930:()=>registry,
         90226:{euclideanMod:(n,m)=>(n%m+m)%m},
-        45056:()=>({fromNotch:value=>value}),5512:{ZV:()=>null},76826:{},
-        21263:{
+        45056:()=>({fromNotch:value=>value}),89105:{ZV:()=>null},62652:{},
+        7645:{
             aN:()=>({log:value=>traces.push(value.event),dispose(){}}),
             eM:action=>[action.slotIndex],RH:action=>action.type,
             J1:()=>[],hs:()=>null,hD:()=>null,yR:()=>null
         }
     };
-    for (const match of factories[88098].toString().matchAll(/(?:;|,)C\((\d+)\)(?=;|,)/g)) {
+    for (const match of factories[24044].toString().matchAll(/(?:;|,)C\((\d+)\)(?=;|,)/g)) {
         supplied[match[1]]={};
     }
     function load(id) {
@@ -91,7 +91,7 @@ function native(options={}) {
     bot._client.emit('window_items',{windowId:0,stateId:23,items,carriedItem:empty});
     assert.equal(bot._logixyAuthoritativeInventory,undefined);
     assert.equal(context.LogixyInventory,undefined);
-    const connector=load(88098).c(bot);
+    const connector=load(24044).c(bot);
     return {bot,connector,packets,failures,traces,load,supplied,context};
 }
 function count(item) {return item?item.count:0;}
@@ -197,10 +197,10 @@ function ui(f) {
     };
     const jsx=(type,props)=>({type,props});
     f.supplied[75271]=react;f.supplied[52676]={jsx,jsxs:jsx,Fragment:'fragment'};
-    f.supplied[61129]={T:()=>({contentSize:32,scale:2})};
-    f.supplied[74177]={X:()=>false}; // Original desktop branch, not a mobile-gate patch.
+    f.supplied[47697]={T:()=>({contentSize:32,scale:2})};
+    f.supplied[891]={X:()=>false}; // Original desktop branch, not a mobile-gate patch.
     for (const [id,exports] of Object.entries({
-        79702:{R:()=>null},62370:{u:()=>null},45296:{d:()=>null},59222:{Z:{}},5256:{Z:{}}
+        55377:{R:()=>null},6838:{u:()=>null},10343:{d:()=>null},49796:{Z:{}},66270:{Z:{}}
     })) f.supplied[id]=exports;
     f.context.window={
         addEventListener(name,handler) {
@@ -209,7 +209,7 @@ function ui(f) {
         },
         removeEventListener(name,handler) {listeners.get(name)?.delete(handler);}
     };
-    const Provider=f.load(2214)._,Slot=f.load(68215).g;
+    const Provider=f.load(83761)._,Slot=f.load(70065).g;
     function render(key,component,props) {
         if (!instances.has(key)) instances.set(key,[]);
         current=instances.get(key);index=0;
@@ -219,7 +219,7 @@ function ui(f) {
         return node;
     }
     function refresh() {render('provider',Provider,{connector,children:null});}
-    function context() {return f.load(2214).p();}
+    function context() {return f.load(83761).p();}
     function slot(at) {
         const item=context().getSlot(at)?.item;
         return render('slot'+at,Slot,{index:at,item});

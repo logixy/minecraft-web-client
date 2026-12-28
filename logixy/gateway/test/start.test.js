@@ -37,7 +37,7 @@ function browser(ready=Promise.resolve('SitePlayer')) {
         refreshes:()=>refreshes,setNext:value=>{ next=value; }
     };
 }
-const config={main:'./static/js/index.434095cb.js',nonce:'test-csp-nonce',referrerPolicy:'same-origin'};
+const config={main:'./static/js/index.37cb0454.js',nonce:'test-csp-nonce',referrerPolicy:'same-origin'};
 
 test('capture reads currentScript attributes synchronously and preserves nonce property',()=>{
     const attrs={'data-main':config.main,nonce:'',referrerpolicy:'same-origin'};
@@ -67,7 +67,7 @@ test('browser entry captures currentScript before waiting and duplicate loader t
 
 test('main source must be HTTP(S), same-origin and have no embedded credentials',()=>{
     const href='https://logixy.net/webplay/client/';
-    assert.equal(start.mainSource(config.main,href,href),href+'static/js/index.434095cb.js');
+    assert.equal(start.mainSource(config.main,href,href),href+'static/js/index.37cb0454.js');
     for (const value of ['',null,'javascript:alert(1)','data:text/javascript,alert(1)',
         'https://other.example/main.js','//other.example/main.js','http://logixy.net/main.js',
         'https://user:pass@logixy.net/main.js']) {
@@ -86,7 +86,7 @@ test('game waits for identity ready, copies CSP nonce and executes at most once'
     assert.equal(await loader.ready,true);
     assert.equal(b.scripts().length,1);
     const script=b.scripts()[0];
-    assert.equal(script.src,'https://logixy.net/webplay/client/static/js/index.434095cb.js');
+    assert.equal(script.src,'https://logixy.net/webplay/client/static/js/index.37cb0454.js');
     assert.equal(script.nonce,'test-csp-nonce');
     assert.equal(script.referrerPolicy,'same-origin');
     assert.equal(script.async,false);

@@ -2,7 +2,7 @@
 // вагонетке, животному…), высадка из транспорта (см. dismount ниже) и клик в окне (протягивание, см. fixWindowClick).
 //
 // В протоколе 26.1 пакет use_entity — только «использовать»: { target, hand, location (точка на сущности), sneaking };
-// удар — отдельный пакет attack. Модуль мыши клиента (minecraft-web-client v3.3.0, mineflayer-mouse) пишет по-старому
+// удар — отдельный пакет attack. Модуль мыши клиента (minecraft-web-client v3.4.0, mineflayer-mouse) пишет по-старому
 // два пакета без location: { target, mouse: 2, x, y, z, … } и { target, mouse: 0, … }. Сериализатор на них падает
 // («SizeOf error … reading 'x'»), исходящий поток клиента ломается — игрок «вылетает» (на сервере Disconnected или
 // Timed out). Поэтому посадка в лодку/вагонетку кикала на любом устройстве.
@@ -58,7 +58,7 @@
 	}
 
 	// Клик в окне (window_click). В 26.1 предметы в нём — «хешированные» (option<HashedSlot>: itemId, itemCount,
-	// components, removeComponents), пустой слот — отсутствие значения. Инвентарь клиента v3.3.0 для протягивания
+	// components, removeComponents), пустой слот — отсутствие значения. Инвентарь клиента v3.4.0 для протягивания
 	// (mode 5 — раскладка с зажатой ЛКМ/ПКМ, на телефоне — протягивание пальцем), двойного клика (mode 6) и выброса
 	// за окно пишет пустой курсор по-старому — { present: false }. Сериализатор на нём падает («SizeOf error …
 	// reading 'length'»), исходящий поток клиента ломается, и сервер отключает игрока (Timed out). Обычный клик пишет
@@ -135,7 +135,7 @@
 
 	// ---------------------------------------------------------------------------------------------------------------
 	// Лодка. В 26.1 движение лодки считает клиент того, кто ею правит: он шлёт серверу vehicle_move (позиция и поворот)
-	// и steer_boat (вёсла), сервер только проверяет. Клиент v3.3.0 умеет это только для 1.17.1 (и только для сущности
+	// и steer_boat (вёсла), сервер только проверяет. Клиент v3.4.0 умеет это только для 1.17.1 (и только для сущности
 	// «boat»), для 26.1 он каждый тик шлёт vehicle_move с неизменной позицией — лодка стоит. Здесь — физика лодки по
 	// ванильным формулам (AbstractBoat: floatBoat, controlBoat, move с коллизиями блоков): на каждом тике клиента
 	// (physicsTickBegin) двигаем bot.vehicle, а vehicle_move с новой позицией клиент отправит сам в том же тике.
@@ -628,7 +628,7 @@
 
 	// ---------------------------------------------------------------------------------------------------------------
 	// Сундук лодки изнутри. В ванилле «инвентарь» (E) в лодке с сундуком шлёт серверу entity_action open_inventory
-	// (actionId 5), и сервер открывает сундук лодки. Клиент v3.3.0 открывает только свой инвентарь. Снаружи сундук
+	// (actionId 5), и сервер открывает сундук лодки. Клиент v3.4.0 открывает только свой инвентарь. Снаружи сундук
 	// открывается и так: Shift + правый клик по лодке.
 	// - Клавиатура: E (KeyE) в лодке с сундуком, пока не открыто окно и фокус не в поле ввода, — вместо своего
 	//   инвентаря просим сервер открыть сундук лодки.
@@ -1093,130 +1093,6 @@
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------
-	// Полоска прочности инструментов. Сервер снимает прочность как положено и присылает её в set_slot / window_items
-	// (компонент damage), бот клиента её разбирает (bot.inventory: durabilityUsed верный). Но хотбар и окна
-	// (minecraft-inventory-gui) получают предмет через свой маппер: он создаёт новый Item из prismarine-item и копирует
-	// в него только массив components, а геттер durabilityUsed в prismarine-item читает damage лишь из componentMap
-	// (его заполняет только Item.fromNotch). Итог — durabilityUsed = 0, durability = maxDurability: полоски нет,
-	// в подсказке нет «Durability», и кирка ломается «внезапно».
-	// Маппер и prismarine-item — внутри бандла клиента, снаружи до них не достать, поэтому подменяем модуль
-	// prismarine-item при загрузке: чанк с ним (static/js/918.*.js) кладётся в self.webpackChunkminecraft_web_client
-	// раньше, чем грузится рантайм webpack (index.*.js), а этот скрипт стоит в <head> ещё раньше. Модуль узнаём
-	// по исходному тексту (class Item{ и get durabilityUsed), не по номеру. Каждый созданный загрузчиком класс Item
-	// получает геттер durabilityUsed, который при пустом componentMap берёт damage из components. Если модуль
-	// не нашёлся (другая сборка клиента) — ничего не меняется.
-	var ITEM_MARK = '__b24mcDurability';
-	var CHUNKS = 'webpackChunkminecraft_web_client';
-
-	function damageFromComponents(item) {
-		var map = item.componentMap;
-		if (map && typeof map.has === 'function' && map.has('damage')) {
-			return undefined;
-		}
-		var list = item.components;
-		if (!Array.isArray(list)) {
-			return undefined;
-		}
-		for (var i = 0; i < list.length; i++) {
-			var c = list[i];
-			if (c && c.type === 'damage' && typeof c.data === 'number') {
-				return c.data;
-			}
-		}
-		return undefined;
-	}
-
-	function patchItemClass(Item) {
-		var proto = Item && Item.prototype;
-		if (!proto || Object.prototype.hasOwnProperty.call(proto, ITEM_MARK)) {
-			return;
-		}
-		var d = Object.getOwnPropertyDescriptor(proto, 'durabilityUsed');
-		if (!d || typeof d.get !== 'function' || !d.configurable) {
-			return;
-		}
-		Object.defineProperty(proto, 'durabilityUsed', {
-			configurable: true,
-			enumerable: d.enumerable,
-			get: function () {
-				var v = damageFromComponents(this);
-				return v === undefined ? d.get.call(this) : v;
-			},
-			set: d.set,
-		});
-		Object.defineProperty(proto, ITEM_MARK, { value: true });
-	}
-
-	function wrapItemFactory(factory) {
-		var wrapped = function (module) {
-			var result = factory.apply(this, arguments);
-			var loader = module && module.exports;
-			if (typeof loader === 'function') {
-				var load = function () {
-					var Item = loader.apply(this, arguments);
-					try {
-						patchItemClass(Item);
-					} catch (e) {
-						// не мешаем игре
-					}
-					return Item;
-				};
-				for (var k in loader) {
-					load[k] = loader[k];
-				}
-				module.exports = load;
-			}
-			return result;
-		};
-		wrapped[ITEM_MARK] = true;
-		return wrapped;
-	}
-
-	function isItemModule(factory) {
-		var src;
-		try {
-			src = Function.prototype.toString.call(factory);
-		} catch (e) {
-			return false;
-		}
-		return src.indexOf('class Item{') !== -1 && src.indexOf('get durabilityUsed') !== -1;
-	}
-
-	function patchChunk(chunk) {
-		var modules = chunk && chunk[1];
-		if (!modules || typeof modules !== 'object') {
-			return;
-		}
-		for (var id in modules) {
-			var f = modules[id];
-			if (typeof f === 'function' && !f[ITEM_MARK] && isItemModule(f)) {
-				modules[id] = wrapItemFactory(f);
-			}
-		}
-	}
-
-	(function hookChunks() {
-		try {
-			var list = window[CHUNKS] = window[CHUNKS] || [];
-			for (var i = 0; i < list.length; i++) {
-				patchChunk(list[i]);
-			}
-			var push = list.push;
-			list.push = function () {
-				for (var j = 0; j < arguments.length; j++) {
-					try {
-						patchChunk(arguments[j]);
-					} catch (e) {
-						// не мешаем игре
-					}
-				}
-				return push.apply(this, arguments);
-			};
-		} catch (e) {
-			// не мешаем игре
-		}
-	})();
-
 	// Бот создаётся при каждом подключении (в том числе «Переподключиться») — проверяем каждые 250 мс.
 	setInterval(function () {
 		try {

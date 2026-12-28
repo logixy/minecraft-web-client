@@ -51,7 +51,7 @@ MOUNT = '''openPlayerInventory=function(){
         bot._client.write("entity_action",{entityId:bot.entity.id,actionId:5,jumpBoost:0});
         return;
     }
-    (0,g.K4)({reactType:"player_win:player"})}'''
+    (0,p.K4)({reactType:"player_win:player"})}'''
 
 
 def generate(root, main, shared):
@@ -72,7 +72,7 @@ def generate(root, main, shared):
     entry = patch(main, 'index', [
         ('var mapWindowType=function(e,t){',
          'var mapWindowType=function(e,t){if(e==="HorseWindow")return "horse_"+((t-2)/3);'),
-        ('openPlayerInventory=function(){(0,g.K4)({reactType:"player_win:player"})}', MOUNT),
+        ('openPlayerInventory=function(){(0,p.K4)({reactType:"player_win:player"})}', MOUNT),
     ])
     anchor = 'var $=Object.fromEntries(Object.entries({player:{name:"player",aliases:["inventory"]'
     image = 'children:(0,O.jsx)("img",{className:"mc-inv-background-image",src:ec,alt:"","aria-hidden":!0,draggable:!1,style:(0,B._)((0,S._)({},ep),{objectPosition:"0 0"})})'

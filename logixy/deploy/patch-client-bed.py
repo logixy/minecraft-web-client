@@ -4,8 +4,8 @@ from hashlib import sha256
 import sys
 
 scripts = Path(sys.argv[1]) / 'static/js'
-raw = (scripts / 'index.434095cb.js').read_bytes()
-if sha256(raw).hexdigest() != '267234d10769fe53bc2f40860f0dd725690d681a33f530a39a5d0144094a33c3':
+raw = (scripts / 'index.37cb0454.js').read_bytes()
+if sha256(raw).hexdigest() != '7a31afa16936b2cd4618383288d343ebc384b6b62187889b13ef14a978d60094':
     raise ValueError('Unrecognized 26.1 main bundle')
 source = raw.decode()
 for old, new in [

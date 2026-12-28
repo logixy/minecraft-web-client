@@ -12,15 +12,6 @@ function logixyShine(item){
 }
 function logixySlot(raw,slot){
     if(!slot||!raw.components?.length)return slot;
-    const ench=raw.components.find(c=>c.type==="enchantments"||c.type==="stored_enchantments");
-    const data=ench?.data?.enchantments??ench?.data;
-    if(Array.isArray(data)&&data.length){
-        const registry=globalThis.bot?.registry??globalThis.loadedData;
-        slot.enchantments=data.map(e=>{
-            const name=e.name??registry?.enchantments?.[e.id]?.name??`#${e.id}`;
-            return {name,level:e.level??e.lvl};
-        });
-    }
     slot.logixyShine=logixyShine(raw);
     return slot;
 }

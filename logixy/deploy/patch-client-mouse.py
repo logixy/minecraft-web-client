@@ -5,20 +5,14 @@ import pathlib
 import re
 import sys
 
-ORIGINAL_SHA256 = "c3defe6da01d642de265b767aac115202bf06f238328599e30dd8f61944b95de"
+ORIGINAL_SHA256 = "ab89e725c0bb7c214c3545ada626778215ffeb037a0946036a3f2cd2af8f00d0"
 PATCHES = (
-    ("function Slot(m){", "function logixyTouchMouse(m){var x=m&&(m.nativeEvent||m);return!!(x&&x.sourceCapabilities&&x.sourceCapabilities.firesTouchEvents)}function Slot(m){const logixyPress=(0,$.useRef)(null);", 1),
-    # A chest can mount between the world interaction and its mouseup.
-    # Require a matching down on this Slot, except for a native multi-slot drag.
-    ("eF.current=!1;var x=2===m.button", "logixyPress.current=m.button,eF.current=!1;var x=2===m.button", 1),
-    (",m.stopPropagation();var x=2===m.button",
-     ";const pressed=logixyPress.current;logixyPress.current=null;"
-     "if(pressed!==m.button&&!(ex&&eI.length>1))return;m.stopPropagation();var x=2===m.button", 1),
-    ("function(m){if(!eU&&!ed){m.preventDefault()", "function(m){if(!logixyTouchMouse(m)&&!ed){m.preventDefault()", 2),
-    ("function(m){eU||ed||(m.preventDefault(),eT()", "function(m){logixyTouchMouse(m)||ed||(m.preventDefault(),eT()", 1),
-    ("function(m){!eU&&!ed&&!ey&&!eb&&(el||e_)", "function(m){!logixyTouchMouse(m)&&!ed&&!ey&&!eb&&(el||e_)", 1),
-    ("function(m){!eU&&(eP(ea),eZ(!0),ex&&eS(ea))}", "function(m){!logixyTouchMouse(m)&&(eP(ea),eZ(!0),ex&&eS(ea))}", 1),
-    ("function(){eU||(eP(null),eZ(!1))}", "function(m){logixyTouchMouse(m)||(eP(null),eZ(!1))}", 1),
+    ("function Slot(m){", "function logixyTouchMouse(m){var x=m&&(m.nativeEvent||m);return!!(x&&x.sourceCapabilities&&x.sourceCapabilities.firesTouchEvents)}function Slot(m){", 1),
+    ("function(m){if(!ez&&!ed){", "function(m){if(!logixyTouchMouse(m)&&!ed){", 2),
+    ("function(m){ez||ed||(m.preventDefault(),eT()", "function(m){logixyTouchMouse(m)||ed||(m.preventDefault(),eT()", 1),
+    ("function(m){!ez&&!ed&&!ey&&!eb&&(el||e_)", "function(m){!logixyTouchMouse(m)&&!ed&&!ey&&!eb&&(el||e_)", 1),
+    ("function(m){!ez&&(eP(ea),eQ(!0),ex&&eS(ea))}", "function(m){!logixyTouchMouse(m)&&(eP(ea),eQ(!0),ex&&eS(ea))}", 1),
+    ("function(){ez||(eP(null),eQ(!1))}", "function(m){logixyTouchMouse(m)||(eP(null),eQ(!1))}", 1),
 )
 CURSOR_HOOK = (
     'function logixyCursorTouch(){var m=(0,en.X)(),x=(0,Q.useState)(null),C=x[0],S=x[1];'
@@ -54,7 +48,7 @@ def patch_fragment(fragment, patches):
 
 def transform(source):
     replacements = []
-    for module, patches in [(68215, PATCHES), (32261, CURSOR_PATCHES)]:
+    for module, patches in [(70065, PATCHES), (52226, CURSOR_PATCHES)]:
         matches = list(re.finditer(str(module) + r":function\(.*?(?=},\d+:function\()", source, re.S))
         if len(matches) != 1:
             raise ValueError("Missing or duplicate pinned mouse module")
@@ -69,7 +63,7 @@ def transform(source):
 
 def generate(root):
     scripts = pathlib.Path(root) / "static/js"
-    original = scripts / "918.9c98ff18.js"
+    original = scripts / "196.3b9fca06.js"
     raw = original.read_bytes()
     if hashlib.sha256(raw).hexdigest() != ORIGINAL_SHA256:
         raise ValueError("Unexpected upstream shared chunk")

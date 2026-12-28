@@ -1,4 +1,4 @@
-// Visual-only fixes for the pinned v3.3.0 / 26.1 client. No synthetic entities or packets.
+// Visual-only fixes for the pinned v3.4.0 / 26.1 client. No synthetic entities or packets.
 (function (root, factory) {
     'use strict';
     var api=factory();

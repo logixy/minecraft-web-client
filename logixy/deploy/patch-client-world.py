@@ -8,8 +8,8 @@ def generate(root,shared):
     for old,new in [
         ('if(el&&!e_&&!ed){var C=x.clientX,S=x.clientY;', '''if(!ed&&!ey&&!eb&&!eh&&ea>=0&&
             (e_||(eO!==null&&eO!==ea&&eO>=0))&&m.touches.length===1){
-            e6.current=setTimeout(function(){
-                e7.current=true;
+            e7.current=setTimeout(function(){
+                e4.current=true;
                 const source=e_||eA.getSlot(eO)?.item;
                 if(!source||(el&&source.type!==el.type))return;
                 const click=(slotIndex,button)=>ew({type:"click",slotIndex,button,mode:"normal"});
@@ -19,8 +19,8 @@ def generate(root,shared):
             },400);
             return
         }if(el&&!e_&&!ed){var C=x.clientX,S=x.clientY;'''),
-        ('[eU,el,e_,ed,e4,ey,ew,ea]', '[eU,el,e_,ed,e4,ey,ew,ea,eO,eb,eh,eA.getSlot]'),
-        ('onTouchStart:td,onTouchMove:th,onTouchEnd:tf', 'onTouchStart:td,onTouchMove:th,onTouchEnd:tf,onTouchCancel:e4'),
+        ('[ez,el,e_,ed,e8,ey,ew,ea]', '[ez,el,e_,ed,e8,ey,ew,ea,eO,eb,eh,eA.getSlot]'),
+        ('onTouchStart:th,onTouchMove:tf,onTouchEnd:tm', 'onTouchStart:th,onTouchMove:tf,onTouchEnd:tm,onTouchCancel:e8'),
     ]:
         if source.count(old)!=1:
             raise ValueError('Unexpected touch slot hook: '+old)

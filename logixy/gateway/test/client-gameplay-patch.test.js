@@ -23,7 +23,7 @@ const { patches, sha } = JSON.parse(fixtures.stdout)
 const hash = data => createHash('sha256').update(data).digest('hex')
 const rendererFile = process.env.LOGIXY_CLIENT_RENDERER_ORIGINAL ||
   (process.env.LOGIXY_CLIENT_UI_ORIGINAL &&
-    path.join(path.dirname(process.env.LOGIXY_CLIENT_UI_ORIGINAL), '918.9c98ff18.js'))
+    path.join(path.dirname(process.env.LOGIXY_CLIENT_UI_ORIGINAL), '196.3b9fca06.js'))
 
 function fixture() {
   class Vec3 {
@@ -68,7 +68,7 @@ function execute(pair, which, ctx, ...args) {
 }
 
 test('gameplay helper reuses exactly the UI helper SHA and both hotbar transforms', () => {
-  assert.equal(sha, '267234d10769fe53bc2f40860f0dd725690d681a33f530a39a5d0144094a33c3')
+  assert.equal(sha, '7a31afa16936b2cd4618383288d343ebc384b6b62187889b13ef14a978d60094')
   const result = python('assert p["PATCHES"][:2]==p["UI"]["PATCHES"];print(len(p["PATCHES"]))')
   assert.equal(result.status, 0, result.stderr)
   assert.equal(result.stdout.trim(), '6')
@@ -188,7 +188,7 @@ test('CLI rejects a changed original without writing or overwriting anything', (
   try {
     const scripts = path.join(dir, 'static/js')
     fs.mkdirSync(scripts, { recursive: true })
-    const original = path.join(scripts, 'index.434095cb.js')
+    const original = path.join(scripts, 'index.37cb0454.js')
     const raw = patches.map(pair => pair[0]).join(';')
     fs.writeFileSync(original, raw)
     const result = spawnSync('python3', [helper, dir], { encoding: 'utf8' })
@@ -196,7 +196,7 @@ test('CLI rejects a changed original without writing or overwriting anything', (
     assert.equal(result.stdout, '')
     assert.match(result.stderr, /Unexpected original client SHA-256/)
     assert.equal(fs.readFileSync(original, 'utf8'), raw)
-    assert.deepEqual(fs.readdirSync(scripts), ['index.434095cb.js'])
+    assert.deepEqual(fs.readdirSync(scripts), ['index.37cb0454.js'])
   } finally { fs.rmSync(dir, { recursive: true, force: true }) }
 })
 
@@ -210,7 +210,7 @@ test('actual pinned camera paths generate deterministic collision-safe output', 
   try {
     const scripts = path.join(dir, 'static/js')
     fs.mkdirSync(scripts, { recursive: true })
-    const original = path.join(scripts, 'index.434095cb.js')
+    const original = path.join(scripts, 'index.37cb0454.js')
     fs.writeFileSync(original, raw)
     const run = () => spawnSync('python3', [helper, dir], { encoding: 'utf8' })
     const first = run(), second = run()
@@ -326,7 +326,7 @@ test('actual native backend and setFirstPersonCamera apply the 0.2 eye offset an
   skip: !rendererFile || !fs.existsSync(rendererFile)
 }, () => {
   const raw = fs.readFileSync(rendererFile, 'utf8')
-  assert.equal(hash(raw), 'c3defe6da01d642de265b767aac115202bf06f238328599e30dd8f61944b95de')
+  assert.equal(hash(raw), 'ab89e725c0bb7c214c3545ada626778215ffeb037a0946036a3f2cd2af8f00d0')
   const bridge = 'updateCamera:function(m,x,C,S){null==em||em.markCameraUpdate(!m),null==ef||ef.setFirstPersonCamera(m,x,C,S)}'
   const firstPerson = 'x.setFirstPersonCamera=function(m,x,C,S){var B,O=this.playerStateReactive.eyeHeight;this.updateCamera(null!=(B=null==m?void 0:m.offset(0,O,0))?B:null,x,C,S),this.updateCameraSectionPos()}'
   assert.equal(raw.split(bridge).length - 1, 1)

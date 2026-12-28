@@ -5,7 +5,7 @@ The native Slot ignores ALL mouse handlers when any touch capability exists.
 Gate synthetic touch-generated mouse events instead, preserving native touch UI.
 At the exact end of native inventory initialization, install the optional
 bootstrap with that plugin's pinned Item class (including empty inventories).
-The caller must replace index.html's deferred 918 script URL with the generated
+The caller must replace index.html's deferred 196 script URL with the generated
 URL. The current pinned HTML loads this shared chunk directly before index.
 """
 import hashlib
@@ -13,24 +13,24 @@ import re
 import sys
 from pathlib import Path
 
-ORIGINAL_NAME = "918.9c98ff18.js"
-ORIGINAL_SHA256 = "c3defe6da01d642de265b767aac115202bf06f238328599e30dd8f61944b95de"
+ORIGINAL_NAME = "196.3b9fca06.js"
+ORIGINAL_SHA256 = "ab89e725c0bb7c214c3545ada626778215ffeb037a0946036a3f2cd2af8f00d0"
 PATCHES = (
     ("function Slot(m){",
      "function logixyTouchMouse(m){var x=m.nativeEvent||m;return!!(x.sourceCapabilities&&x.sourceCapabilities.firesTouchEvents)}function Slot(m){", 1),
-    ("function(m){if(!eU&&!ed){m.preventDefault()",
-     "function(m){if(!logixyTouchMouse(m)&&!ed){m.preventDefault()", 2),
-    ("function(m){eU||ed||(m.preventDefault(),eT()",
+    ("function(m){if(!ez&&!ed){",
+     "function(m){if(!logixyTouchMouse(m)&&!ed){", 2),
+    ("function(m){ez||ed||(m.preventDefault(),eT()",
      "function(m){logixyTouchMouse(m)||ed||(m.preventDefault(),eT()", 1),
-    ("function(m){!eU&&!ed&&!ey&&!eb&&(el||e_)",
+    ("function(m){!ez&&!ed&&!ey&&!eb&&(el||e_)",
      "function(m){!logixyTouchMouse(m)&&!ed&&!ey&&!eb&&(el||e_)", 1),
-    ("function(m){!eU&&(eP(ea),eZ(!0),ex&&eS(ea))}",
-     "function(m){!logixyTouchMouse(m)&&(eP(ea),eZ(!0),ex&&eS(ea))}", 1),
-    ("function(){eU||(eP(null),eZ(!1))}",
-     "function(m){logixyTouchMouse(m)||(eP(null),eZ(!1))}", 1),
-    ("!e8||null===eR||eU||ey||ew(",
-     "!e8||null===eR||ey||ew(", 1),
-    ("e8&&!eU&&es.Z.hovered", "e8&&es.Z.hovered", 1),
+    ("function(m){!ez&&(eP(ea),eQ(!0),ex&&eS(ea))}",
+     "function(m){!logixyTouchMouse(m)&&(eP(ea),eQ(!0),ex&&eS(ea))}", 1),
+    ("function(){ez||(eP(null),eQ(!1))}",
+     "function(m){logixyTouchMouse(m)||(eP(null),eQ(!1))}", 1),
+    ("!e9||null===eR||ez||ey||ew(",
+     "!e9||null===eR||ey||ew(", 1),
+    ("e9&&!ez&&es.Z.hovered", "e9&&es.Z.hovered", 1),
 )
 PLUGIN_PATCHES = (
     ("m.moveSlotItem=moveSlotItem,m.updateHeldItem=updateHeldItem}",
@@ -61,7 +61,7 @@ def patch_factory(fragment, patches):
 
 def transform(source):
     replacements = []
-    for module, patches in ((68215, PATCHES), (69452, PLUGIN_PATCHES)):
+    for module, patches in ((70065, PATCHES), (69452, PLUGIN_PATCHES)):
         matches = list(re.finditer(
             str(module) + r":function\(.*?(?=},\d+:function\()", source, re.S))
         if len(matches) != 1:

@@ -97,7 +97,7 @@ function patchedBundle(source,script='patch-client-inventory.py') {
 function slotFactory(patched,context) {
     let source=fs.readFileSync(bundle,'utf8');
     assert.equal(createHash('sha256').update(source).digest('hex'),
-        'c3defe6da01d642de265b767aac115202bf06f238328599e30dd8f61944b95de');
+        'ab89e725c0bb7c214c3545ada626778215ffeb037a0946036a3f2cd2af8f00d0');
     if (patched) {
         source=patchedBundle(source,patched==='mouse'?'patch-client-mouse.py':undefined);
     }
@@ -115,22 +115,22 @@ function slotFactory(patched,context) {
                 typeof value==='function'?value():value,()=>{}
             ]
         },
-        2214:{p:()=>context},61129:{T:()=>({contentSize:18,scale:1})},
-        79702:{R:()=>null},62370:{u:()=>null},45296:{d:()=>null},
-        59222:{Z:{}},74177:{X:()=>true},5256:{Z:{}}
+        83761:{p:()=>context},47697:{T:()=>({contentSize:18,scale:1})},
+        55377:{R:()=>null},6838:{u:()=>null},10343:{d:()=>null},
+        49796:{Z:{}},891:{X:()=>true},66270:{Z:{}}
     };
     const module={exports:{}},load=id=>supplied[id] || {};
     load.d=(exports,values)=>{
         for (const [name,get] of Object.entries(values)) Object.defineProperty(exports,name,{get});
     };
-    chunks[0][1][68215](module,module.exports,load);
+    chunks[0][1][70065](module,module.exports,load);
     return module.exports.g;
 }
 function slotContext(sendAction) {
     const context={
         heldItem:null,sendAction,isDragging:false,dragSlots:[],dragPreview:new Map(),
         hoveredSlot:null,activeNumberKey:null,pKeyActive:false,focusedSlot:null,
-        dragEndedRef:{current:false},noPlaceholders:false,
+        dragEndedRef:{current:false},pressedButtonsRef:{current:new Set()},noPlaceholders:false,
         startDrag:()=>{},addDragSlot:()=>{},endDrag:()=>{},cancelDrag:()=>{},
         setHoveredSlot:()=>{},setPKeyActive:()=>{}
     };
@@ -392,8 +392,8 @@ function nativeInventory(write,client,options={}) {
     const chunks=[];
     const raw=fs.readFileSync(bundle);
     assert.equal(createHash('sha256').update(raw).digest('hex'),
-        'c3defe6da01d642de265b767aac115202bf06f238328599e30dd8f61944b95de',
-        'Unexpected pinned 918 bundle');
+        'ab89e725c0bb7c214c3545ada626778215ffeb037a0946036a3f2cd2af8f00d0',
+        'Unexpected pinned 196 bundle');
     vm.runInNewContext(options.patched?patchedBundle(raw.toString()):raw.toString(),{
         self:{webpackChunkminecraft_web_client:chunks},setTimeout,clearTimeout,queueMicrotask,console,
         LogixyInventory:options.inventoryApi
@@ -414,8 +414,8 @@ function nativeInventory(write,client,options={}) {
         80888:require('prismarine-nbt'),
         38930:()=>registry,90226:{euclideanMod:(n,m)=>(n%m+m)%m},
         45056:()=>({fromNotch:value=>value}),
-        5512:{ZV:()=>null},76826:{},
-        21263:{
+        89105:{ZV:()=>null},62652:{},
+        7645:{
             aN:()=>({log:value=>connectorEvents.push(value.event),dispose:()=>{}}),
             eM:action=>[action.slotIndex],RH:action=>action.type,
             J1:()=>[],hs:()=>null,hD:()=>null,yR:()=>null
@@ -423,7 +423,7 @@ function nativeInventory(write,client,options={}) {
     };
     // Polyfill side effects are already provided by Node; retain the exact SWC
     // async/generator helpers which execute the connector's action dispatcher.
-    for (const match of factories[88098].toString().matchAll(/(?:;|,)C\((\d+)\)(?=;|,)/g)) {
+    for (const match of factories[24044].toString().matchAll(/(?:;|,)C\((\d+)\)(?=;|,)/g)) {
         supplied[match[1]]={};
     }
     function load(id) {
@@ -450,7 +450,7 @@ function nativeInventory(write,client,options={}) {
     bot.game={gameMode:'survival'};
     bot._client.on('login',packet=>{bot.entity.id=packet.entityId;});
     load(69452)(bot,{hideErrors:true});
-    return {bot,Item:load(46290)(registry),connector:()=>load(88098).c(bot),connectorEvents};
+    return {bot,Item:load(46290)(registry),connector:()=>load(24044).c(bot),connectorEvents};
 }
 test('pinned Mineflayer+Window: pickup/place damaged and plain stacks through real serializer',
     {skip:!bundle},async()=>{

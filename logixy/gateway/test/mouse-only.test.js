@@ -48,8 +48,8 @@ test('held-item cursor follows genuine input mode without changing inventory or 
 test('only Slot gates and cursor input mode change; native inventory and all other code stay byte-identical',
     {skip:!original},()=>{
         const raw=fs.readFileSync(original,'utf8'),patched=transform(raw);
-        const pattern=/68215:function\(.*?(?=},\d+:function\()/s;
-        const cursor=/32261:function\(.*?(?=},\d+:function\()/s;
+        const pattern=/70065:function\(.*?(?=},\d+:function\()/s;
+        const cursor=/52226:function\(.*?(?=},\d+:function\()/s;
         assert.equal(raw.replace(pattern,'SLOT').replace(cursor,'CURSOR'),
             patched.replace(pattern,'SLOT').replace(cursor,'CURSOR'));
         const inventory=/69452:function\(.*?(?=},\d+:function\()/s;

@@ -13,9 +13,8 @@ def generate(root, main, shared):
         (root / file).write_bytes(data)
         return file
     gui = patch(main, 'index', [
-        ('.join(""):l.displayName;return(0,a._)((0,r._)({},n),{name:l.name,displayName:g,texture:p,',
-         '.join(""):(globalThis.LogixyPotions?.label(l,globalThis.loadedData?.language)||l.displayName);'
-         'return(0,a._)((0,r._)({},n),{name:l.name,displayName:g,texture:p,'),
+        ('.join(""):p.displayName,y=e.components&&',
+         '.join(""):(globalThis.LogixyPotions?.label(p,globalThis.loadedData?.language)||window.LogixyLang?.item(p)||p.displayName),y=e.components&&'),
         ('function resolveItemTextures(e){var t,n;',
          'function resolveItemTextures(e){var t,n;'
          'if(e.name==="potion"||e.name==="splash_potion"||e.name==="lingering_potion"){'

@@ -1,6 +1,6 @@
 # Logixy Classic
 
-Ветка `logixy` основана на `zardoy/minecraft-web-client` v3.3.0.
+Ветка `logixy` основана на `zardoy/minecraft-web-client` v3.4.0.
 Для повторяемой сборки `build.py` накладывает изменения на официальный
 `self-host.zip` этой версии, проверяя SHA-256. Обычная сборка исходников
 из корня репозитория не применяет эти изменения.
@@ -20,8 +20,8 @@ npm ci --prefix gateway
 export MINECRAFT_CLIENT_JAR=/path/to/Classic/minecraft.jar
 python3 build.py
 GRAVIT_HOME=/path/to/LaunchServer sh module/build.sh
-export LOGIXY_CLIENT_UI_ORIGINAL="$PWD/build/client/static/js/index.434095cb.js"
-export LOGIXY_INVENTORY_PINNED="$PWD/build/client/static/js/918.9c98ff18.js"
+export LOGIXY_CLIENT_UI_ORIGINAL="$PWD/build/client/static/js/index.37cb0454.js"
+export LOGIXY_INVENTORY_PINNED="$PWD/build/client/static/js/196.3b9fca06.js"
 export LOGIXY_INVENTORY_POLYFILL="$PWD/build/client/static/js/lib-polyfill.4d7556d0.js"
 export LOGIXY_INHERITED_PROTO="$PWD/build/client/logixy-proto.js"
 npm test --prefix gateway
