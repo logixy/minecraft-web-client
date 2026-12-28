@@ -243,9 +243,9 @@ for old, new in [("b24mc-proto.js", "logixy-proto.js"), ("b24mc-lock.js", "logix
 html = html.replace("b24mc.webmanifest", "logixy.webmanifest").replace('content="b24mc"', 'content="Logixy Classic"')
 html = re.sub(r'<link rel="(?:favicon|icon|apple-touch-icon|manifest)"[^>]*>', '', html)
 html = html.replace('</head>', '''<link rel="manifest" href="/webplay/client/logixy-manifest.json">
-<link rel="icon" type="image/png" sizes="16x16" href="/webplay/logixy-lw-16.png">
-<link rel="icon" type="image/png" sizes="32x32" href="/webplay/logixy-lw-32.png">
-<link rel="apple-touch-icon" sizes="180x180" href="/webplay/logixy-lw-180.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/webplay/logixy-lx-round-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/webplay/logixy-lx-round-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/webplay/logixy-lx-round-180.png">
 </head>''')
 html = re.sub(r"<title>.*?</title>", "<title>Logixy Classic — Minecraft в браузере</title>", html, flags=re.S)
 (root / "index.html").write_text(html)
@@ -275,7 +275,7 @@ html = re.sub(r"<title>.*?</title>", "<title>Logixy Classic — Minecraft в б�
     "start_url": "/webplay/", "scope": "/webplay/", "display": "standalone",
     "background_color": "#14251f", "theme_color": "#14251f",
     "icons": [
-        {"src": f"/webplay/logixy-lw-{name}.png", "sizes": f"{size}x{size}", "type": "image/png", "purpose": purpose}
+        {"src": f"/webplay/logixy-lx-round-{name}.png", "sizes": f"{size}x{size}", "type": "image/png", "purpose": purpose}
         for name, size, purpose in [(192, 192, "any"), (512, 512, "any"), ("maskable", 512, "maskable")]
     ]
 }, ensure_ascii=False, indent=2) + "\n")
