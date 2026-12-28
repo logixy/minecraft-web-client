@@ -328,6 +328,17 @@ if source.count(overlay) != 1 or source.count(row) != 1:
     raise ValueError("Unexpected player list layout")
 heads = pathlib.Path(__file__).with_name("tab-heads.js").read_text()
 source = source.replace(overlay, heads + '\n' + overlay).replace(row, row + 'tabHead(e.username),')
+# Version metadata can outlive the HTML in browser caches. Session storage
+# holds strings, including "false"; never retry a forced update twice.
+for old, new in [
+    ('fetch("./version.txt")', 'fetch("./version.txt",{cache:"no-store"})'),
+    ('&&sessionStorage.justReloaded)return T("(force reloading, wait)")',
+     '&&sessionStorage.justReloaded==="true"&&!new URLSearchParams(location.search).has("update"))'
+     'return T("(force reloading, wait)")'),
+]:
+    if source.count(old) != 1:
+        raise ValueError("Unexpected update check: " + old)
+    source = source.replace(old, new)
 sprint = 'sprint:["ControlLeft","Left Stick"]'
 if source.count(sprint) != 1:
     raise ValueError("Unexpected sprint binding")

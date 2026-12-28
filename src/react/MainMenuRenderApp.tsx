@@ -96,11 +96,11 @@ const MainMenuRenderAppBase = () => {
     } else if (process.env.NODE_ENV === 'development') {
       setVersionStatus('(dev)')
     } else {
-      fetch('./version.txt').then(async (f) => {
+      fetch('./version.txt', { cache: 'no-store' }).then(async (f) => {
         if (f.status === 404) return
         const contents = await f.text()
         const isLatest = contents === process.env.BUILD_VERSION
-        if (!isLatest && sessionStorage.justReloaded) {
+        if (!isLatest && sessionStorage.justReloaded === 'true' && !new URLSearchParams(location.search).has('update')) {
           setVersionStatus('(force reloading, wait)')
           void refreshApp(true)
           return
