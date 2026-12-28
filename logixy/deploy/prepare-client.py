@@ -241,6 +241,12 @@ for old, new in [("b24mc-proto.js", "logixy-proto.js"), ("b24mc-lock.js", "logix
     (root / new).write_text(content)
     html = html.replace(old, new)
 html = html.replace("b24mc.webmanifest", "logixy.webmanifest").replace('content="b24mc"', 'content="Logixy Classic"')
+html = re.sub(r'<link rel="(?:favicon|icon|apple-touch-icon|manifest)"[^>]*>', '', html)
+html = html.replace('</head>', '''<link rel="manifest" href="/webplay/client/logixy-manifest.json">
+<link rel="icon" type="image/png" sizes="16x16" href="/webplay/logixy-lw-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/webplay/logixy-lw-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/webplay/logixy-lw-180.png">
+</head>''')
 html = re.sub(r"<title>.*?</title>", "<title>Logixy Classic — Minecraft в браузере</title>", html, flags=re.S)
 (root / "index.html").write_text(html)
 (root / "config.json").write_text(json.dumps({
@@ -268,8 +274,12 @@ html = re.sub(r"<title>.*?</title>", "<title>Logixy Classic — Minecraft в б�
     "id": "/webplay/", "name": "Logixy Classic", "short_name": "Classic",
     "start_url": "/webplay/", "scope": "/webplay/", "display": "standalone",
     "background_color": "#14251f", "theme_color": "#14251f",
-    "icons": [{"src": "favicon.png", "sizes": "512x512", "type": "image/png"}]
+    "icons": [
+        {"src": f"/webplay/logixy-lw-{name}.png", "sizes": f"{size}x{size}", "type": "image/png", "purpose": purpose}
+        for name, size, purpose in [(192, 192, "any"), (512, 512, "any"), ("maskable", 512, "maskable")]
+    ]
 }, ensure_ascii=False, indent=2) + "\n")
+(root / "logixy-manifest.json").write_bytes((root / "logixy.webmanifest").read_bytes())
 # The inherited s3 service worker contains s3-specific offline caching. Do not retain it.
 # This deliberately network-only worker is scoped to /webplay/client/, never to the project website.
 (root / "service-worker.js").write_text(

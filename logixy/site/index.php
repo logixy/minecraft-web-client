@@ -18,6 +18,10 @@ function webplay_escape($value) { return htmlspecialchars($value,ENT_QUOTES,'UTF
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8">
+<link rel="manifest" href="/webplay/client/logixy-manifest.json">
+<link rel="icon" type="image/png" sizes="16x16" href="/webplay/logixy-lw-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/webplay/logixy-lw-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/webplay/logixy-lw-180.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?=webplay_escape($title)?></title>
 <meta name="description" content="<?=webplay_escape($description)?>">

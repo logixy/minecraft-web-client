@@ -61,7 +61,7 @@ LaunchServer, Classic и веб-шлюз.
 3. Запустите `WEBPLAY_CONFIG=/private/gateway.json node gateway/gateway.js`.
    Пример содержимого: `{"gatewayKey":"<второй ключ>","clientDir":"/absolute/build/client","port":8092,"targetHost":"127.0.0.1","targetPort":3939}`.
    Слушатели 8092 и 9275 должны оставаться локальными.
-4. Разместите `site/*.php` в `www/webplay/`. Нужны существующие
+4. Разместите `site/*.php` и `site/logixy-lw-*.png` в `www/webplay/`. Нужны существующие
    `www/auth/ProjectAuth.php`, `www/auth/config.php` и `/lc/getSkin.php`.
    Направьте `/webplay/api/vm/net/connect` в `connect.php`,
    `/webplay/client/` и WebSocket `…/api/vm/net/{ping,socket}` на шлюз.
